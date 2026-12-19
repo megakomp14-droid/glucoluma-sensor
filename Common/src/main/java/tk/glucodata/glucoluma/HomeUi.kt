@@ -4,6 +4,22 @@
  */
 package tk.glucodata.glucoluma
 
+import androidx.compose.foundation.layout.Box
+
+import androidx.compose.animation.togetherWith
+
+import androidx.compose.ui.draw.clip
+
+import androidx.compose.foundation.background
+
+import androidx.compose.foundation.border
+
+import androidx.compose.foundation.layout.aspectRatio
+
+import androidx.compose.ui.graphics.graphicsLayer
+
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -255,14 +271,22 @@ internal class HomeUi(private val activity: tk.glucodata.MainActivity) {
                     }
                 }
                 Spacer(Modifier.height(18.dp))
-                OrbitRing(model, mode, onTap = { mode = (mode + 1) % 3 })
+                val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+                Appear(1) {
+                    OrbitRing(model, mode, onTap = {
+                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                        mode = (mode + 1) % 3
+                    })
+                }
                 Text(t("tapRing"), fontSize = 12.sp, color = c.secondary, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
 
                 Spacer(Modifier.height(16.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Mini(t("delta15"), delta?.let { unit.formatDelta(it) } ?: "—", Modifier.weight(1f))
-                    Mini(t("average"), stats?.let { unit.format(it.average) } ?: "—", Modifier.weight(1f))
-                    Mini(t("tir"), stats?.let { "${(it.inRange * 100).toInt()}%" } ?: "—", Modifier.weight(1f))
+                Appear(2) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Mini("⇅ " + t("delta15"), delta?.let { unit.formatDelta(it) } ?: "—", Modifier.weight(1f))
+                        Mini("Ø " + t("average"), stats?.let { unit.format(it.average) } ?: "—", Modifier.weight(1f))
+                        Mini("◎ " + t("tir"), stats?.let { "${(it.inRange * 100).toInt()}%" } ?: "—", Modifier.weight(1f))
+                    }
                 }
 
                 Spacer(Modifier.height(14.dp))
@@ -302,26 +326,28 @@ internal class HomeUi(private val activity: tk.glucodata.MainActivity) {
                     }
                 }
 
-                Spacer(Modifier.height(14.dp))
-                LumaCard {
-                    Caption(t("actions"), c.accent)
-                    Spacer(Modifier.height(6.dp))
-                    ActionRow(t("connectSensor"), t("connectSensorHint")) { connectOpen = true }
-                    ActionRow(t("settings"), t("settingsHint")) {
-                        activity.startActivity(Intent(activity, GlucoLumaSettingsActivity::class.java))
-                    }
-                    ActionRow("📊 " + t("st_title"), t("st_hint")) {
-                        activity.startActivity(Intent(activity, GlucoLumaStatsActivity::class.java))
-                    }
-                    ActionRow("🗂 " + t("s_title"), t("s_hint")) {
-                        activity.startActivity(Intent(activity, GlucoLumaSensorsActivity::class.java))
-                    }
-                    ActionRow(t("family"), t("familyHint")) { GlucoLuma.open(activity) }
-                    ActionRow("⌚ " + t("w_title"), t("w_menuHint")) {
-                        runCatching { activity.startActivity(Intent().setClassName(activity.packageName, "tk.glucodata.glucoluma.GlucoLumaWatchActivity")) }
-                    }
-                    ActionRow(t("battery"), t("batteryHint")) {
-                        runCatching { activity.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+                Spacer(Modifier.height(16.dp))
+                Appear(5) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        val tiles = listOf(
+                            Triple("📡", t("connectSensor"), c.accent) to { connectOpen = true },
+                            Triple("📊", t("st_title"), c.blue) to { activity.startActivity(Intent(activity, GlucoLumaStatsActivity::class.java)) },
+                            Triple("👨‍👩‍👧", t("family"), c.violet) to { GlucoLuma.open(activity) },
+                            Triple("⌚", t("w_title"), c.target) to {
+                                runCatching { activity.startActivity(Intent().setClassName(activity.packageName, "tk.glucodata.glucoluma.GlucoLumaWatchActivity")) }
+                                Unit
+                            },
+                            Triple("🗂", t("s_title"), c.high) to { activity.startActivity(Intent(activity, GlucoLumaSensorsActivity::class.java)) },
+                            Triple("⚙", t("settings"), c.secondary) to { activity.startActivity(Intent(activity, GlucoLumaSettingsActivity::class.java)) },
+                        )
+                        tiles.chunked(3).forEach { row ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                row.forEach { (info, action) -> Tile(info.first, info.second, info.third, Modifier.weight(1f), action) }
+                            }
+                        }
+                        TextLink("🔋 " + t("battery"), modifier = Modifier.align(Alignment.CenterHorizontally), color = c.secondary) {
+                            runCatching { activity.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+                        }
                     }
                 }
                 Spacer(Modifier.height(16.dp))
@@ -337,8 +363,50 @@ internal class HomeUi(private val activity: tk.glucodata.MainActivity) {
         LumaCard(modifier, padding = 12) {
             Text(title.uppercase(), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = c.secondary, maxLines = 1)
             Spacer(Modifier.height(2.dp))
-            Text(value, fontSize = 19.sp, fontWeight = FontWeight.Black, color = c.text, maxLines = 1)
+            androidx.compose.animation.AnimatedContent(value, transitionSpec = {
+                androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(300)) togetherWith androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(200))
+            }, label = "mini") { v ->
+                Text(v, fontSize = 19.sp, fontWeight = FontWeight.Black, color = c.text, maxLines = 1)
+            }
         }
+    }
+
+    /** A big square shortcut that springs when pressed. */
+    @Composable
+    private fun Tile(icon: String, title: String, tint: androidx.compose.ui.graphics.Color, modifier: Modifier, onClick: () -> Unit) {
+        val c = LocalLuma.current
+        val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+        val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+        val pressed by source.collectIsPressedAsState()
+        val scale by androidx.compose.animation.core.animateFloatAsState(if (pressed) 0.92f else 1f,
+            androidx.compose.animation.core.spring(dampingRatio = 0.45f, stiffness = 500f), label = "tile")
+        Column(
+            modifier.aspectRatio(1f).graphicsLayer { scaleX = scale; scaleY = scale }
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(24.dp))
+                .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(tint.copy(alpha = 0.22f), c.card)))
+                .border(1.dp, tint.copy(alpha = 0.25f), androidx.compose.foundation.shape.RoundedCornerShape(24.dp))
+                .clickable(interactionSource = source, indication = null) {
+                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); onClick()
+                }
+                .padding(10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Box(Modifier.size(46.dp).clip(androidx.compose.foundation.shape.CircleShape).background(tint.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
+                Text(icon, fontSize = 24.sp)
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(title, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = c.text, textAlign = TextAlign.Center, maxLines = 2)
+        }
+    }
+
+    /** Slides and fades a section in, one after another. */
+    @Composable
+    private fun Appear(order: Int, content: @Composable () -> Unit) {
+        var shown by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) { delay(80L * order); shown = true }
+        val a by androidx.compose.animation.core.animateFloatAsState(if (shown) 1f else 0f, androidx.compose.animation.core.tween(450), label = "appear")
+        Box(Modifier.graphicsLayer { alpha = a; translationY = (1f - a) * 40f }) { content() }
     }
 
     @Composable

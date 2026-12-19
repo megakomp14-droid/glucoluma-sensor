@@ -1,6 +1,14 @@
 /* GlucoLuma Sensor UI. Copyright (C) 2026 CWLL «SC.MEGAKOMP». GPL-3.0-or-later. */
 package tk.glucodata.glucoluma.ui
 
+import androidx.compose.foundation.layout.offset
+
+import androidx.compose.animation.core.FastOutSlowInEasing
+
+import androidx.compose.animation.slideOutVertically
+
+import androidx.compose.animation.slideInVertically
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -178,12 +186,22 @@ fun OrbitRing(model: RingModel, mode: Int, onTap: () -> Unit, ringSize: Int = 23
                     }
                     else -> {
                         Caption(model.zoneLabel, model.zoneColor)
-                        Text(model.value, fontSize = 52.sp, fontWeight = FontWeight.Black, color = c.text, maxLines = 1)
+                        AnimatedContent(model.value, transitionSpec = {
+                            val up = (targetState.replace(',', '.').toDoubleOrNull() ?: 0.0) >= (initialState.replace(',', '.').toDoubleOrNull() ?: 0.0)
+                            (slideInVertically { if (up) it / 2 else -it / 2 } + fadeIn()) togetherWith (slideOutVertically { if (up) -it / 2 else it / 2 } + fadeOut())
+                        }, label = "value") { v ->
+                            Text(v, fontSize = 52.sp, fontWeight = FontWeight.Black, color = c.text, maxLines = 1)
+                        }
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                             Text(model.unit, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = c.secondary)
                             if (model.arrow.isNotEmpty()) {
-                                Text("→", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = model.zoneColor, modifier = Modifier.rotate(model.arrowDegrees))
-                                if (model.arrow.length > 1) Text("→", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = model.zoneColor, modifier = Modifier.rotate(model.arrowDegrees))
+                                val deg by animateFloatAsState(model.arrowDegrees, spring(dampingRatio = 0.5f, stiffness = 90f), label = "arrow")
+                                val nudge by rememberInfiniteTransition(label = "nudge").animateFloat(0f, 1f,
+                                    infiniteRepeatable(tween(1400, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "n")
+                                val dx = (kotlin.math.cos(Math.toRadians(deg.toDouble())) * 3 * nudge).toFloat()
+                                val dy = (kotlin.math.sin(Math.toRadians(deg.toDouble())) * 3 * nudge).toFloat()
+                                Text("→", fontSize = 19.sp, fontWeight = FontWeight.Black, color = model.zoneColor, modifier = Modifier.offset(dx.dp, dy.dp).rotate(deg))
+                                if (model.arrow.length > 1) Text("→", fontSize = 19.sp, fontWeight = FontWeight.Black, color = model.zoneColor, modifier = Modifier.offset(dx.dp, dy.dp).rotate(deg))
                             }
                         }
                         Text(model.subtitle, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = c.secondary, textAlign = TextAlign.Center)
