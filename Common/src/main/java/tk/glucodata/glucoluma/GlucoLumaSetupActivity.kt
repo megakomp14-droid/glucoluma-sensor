@@ -528,6 +528,8 @@ internal object Texts {
         "searching" to arrayOf("Ищу датчик…", "Шукаю датчик…", "Looking for the sensor…", "सेंसर खोज रहे हैं…"),
         "searchingHint" to arrayOf("Связь по Bluetooth, до 10 минут", "Зв'язок через Bluetooth, до 10 хвилин", "Bluetooth link, up to 10 minutes", "Bluetooth, 10 मिनट तक"),
         "s_btRestart" to arrayOf("Перезапустить Bluetooth для датчиков", "Перезапустити Bluetooth для датчиків", "Restart Bluetooth for sensors", "सेंसर Bluetooth पुनः आरंभ"),
+        "alarmTrial" to arrayOf("Пробная тревога «низкий сахар»", "Пробна тривога «низький цукор»", "Trial \"low glucose\" alarm", "परीक्षण अलार्म"),
+        "alarmTrialHint" to arrayOf("Настоящая тревога целиком: звук, уведомление с кнопкой «Выключить», прорыв через «Не беспокоить». Никуда не отправляется.", "Справжня тривога повністю: звук, сповіщення з кнопкою «Вимкнути», прорив крізь «Не турбувати». Нікуди не надсилається.", "The whole real alarm: sound, notification with Stop, through Do Not Disturb. Nothing is sent anywhere.", "पूरा असली अलार्म।"),
         "w_title" to arrayOf("Часы", "Годинник", "Watches", "घड़ियाँ"),
         "w_menuHint" to arrayOf("Сахар на руке: Wear OS, Garmin, Xiaomi, Amazfit и другие", "Цукор на руці: Wear OS, Garmin, Xiaomi, Amazfit та інші", "Glucose on your wrist: Wear OS, Garmin, Xiaomi, Amazfit and more", "कलाई पर ग्लूकोज़"),
         "w_intro" to arrayOf("Включите вашу марку часов — сахар будет на руке. Можно включить несколько.", "Увімкніть вашу марку годинника — цукор буде на руці. Можна кілька.", "Switch on your watch brand and glucose appears on your wrist. You can switch on several.", "अपनी घड़ी का ब्रांड चालू करें।"),

@@ -8,6 +8,25 @@ package tk.glucodata;
 public final class GlucoLumaExternal {
     private GlucoLumaExternal() {}
 
+    /**
+     * A full "low glucose" alarm for testing: real sound, notification with Stop, through Do Not Disturb.
+     * Only the alarm path: nothing is stored, uploaded or sent to watches.
+     */
+    public static boolean testAlarm() {
+        try {
+            if (Notify.onenot == null) Notify.init(Applic.app);
+            final boolean mmol = Applic.unit == 1;
+            final float gl = mmol ? 3.0f : 54f;
+            final notGlucose g = new notGlucose(System.currentTimeMillis(),
+                String.format(java.util.Locale.US, mmol ? "%.1f" : "%.0f", gl), -2f, 0);
+            Notify.onenot.lowglucose(g, gl, -2f, true);
+            return true;
+        } catch (Throwable e) {
+            Log.stack("GlucoLumaExternal", e);
+            return false;
+        }
+    }
+
     /** [mgdl] in mg/dL, [rate] in mg/dL per minute (NaN when unknown). */
     public static void glucose(String source, float mgdl, float rate, long timmsec) {
         try {
