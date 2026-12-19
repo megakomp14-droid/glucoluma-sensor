@@ -115,6 +115,7 @@ class GlucoLumaMenuActivity : ComponentActivity() {
 
                 Section(t("settings")) {
                     Item("⚙", t("settings"), t("settingsHint")) { startActivity(Intent(this@GlucoLumaMenuActivity, GlucoLumaSettingsActivity::class.java)) }
+                    Item("📲", t("ex_live"), t("ex_cardHint")) { startActivity(Intent(this@GlucoLumaMenuActivity, GlucoLumaExpertActivity::class.java)) }
                     Item("🔔", t("snd_title"), t("snd_hint")) { startActivity(Intent(this@GlucoLumaMenuActivity, GlucoLumaSoundsActivity::class.java)) }
                     Item("🔋", t("battery"), t("batteryHint")) {
                         runCatching { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
@@ -124,7 +125,7 @@ class GlucoLumaMenuActivity : ComponentActivity() {
                             startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
                         }
                     }
-                    Item("🛠", t("allSettings"), t("m_expertHint")) { back("expert") }
+                    Item("🛠", t("allSettings"), t("m_expertHint")) { startActivity(Intent(this@GlucoLumaMenuActivity, GlucoLumaExpertActivity::class.java)) }
                 }
 
                 Section(t("m_help")) {

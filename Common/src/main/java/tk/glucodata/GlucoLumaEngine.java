@@ -53,6 +53,20 @@ public final class GlucoLumaEngine {
         return false;
     }
 
+    /** The engine's main window when it exists (for actions that need it). */
+    public static MainActivity main() { return MainActivity.thisone; }
+
+    /** Opens one engine panel (mobile only, via GlucoLumaPanels). */
+    public static boolean panel(MainActivity act, String id) {
+        try {
+            Object r = Class.forName("tk.glucodata.GlucoLumaPanels").getMethod("open", MainActivity.class, String.class).invoke(null, act, id);
+            return r instanceof Boolean && (Boolean) r;
+        } catch (Throwable e) {
+            Log.stack("GlucoLumaEngine", e);
+            return false;
+        }
+    }
+
     /** Number of engine panels currently stacked in the window. */
     public static int openPanels() {
         return MainActivity.onbacknr();

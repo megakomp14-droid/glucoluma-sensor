@@ -759,6 +759,12 @@ void overwriteglucose(int kind) {
     static final String fromnotification="FromNotification";
     final static int forcecloserequest=10;
     final static int stopalarmrequest=8;
+    /** GlucoLuma: the same "stop alarm" action the engine's alarm notification uses. */
+    public static PendingIntent glStopAlarmIntent() {
+        Intent closeintent=new Intent(Applic.app,NumAlarm.class);
+        closeintent.setAction(RemoteGlucose.stopalarmAction);
+        return PendingIntent.getBroadcast(Applic.app, stopalarmrequest, closeintent,PendingIntent.FLAG_UPDATE_CURRENT|penmutable);
+    }
 //    static final String closename= "ForceClose";
     final static int penmutable= android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M? PendingIntent.FLAG_IMMUTABLE:0;
 
@@ -856,6 +862,10 @@ static public boolean alertseparate=false;
                 GluNotBuilder.setStyle(new Notification.DecoratedCustomViewStyle());
                 }
             GluNotBuilder.setShowWhen(true);
+            if(tk.glucodata.glucoluma.LiveCard.apply(GluNotBuilder,kind,glvalue,glucose.time,glucose.rate,glucosealarm&&!once)) {
+                // GlucoLuma card (or Android 16 Live Update) is in place.
+                }
+            else {
             RemoteViews remoteViews=arrowNotify.arrowremote(kind,glucose,glucosealarm&&!once);
             if(whiteonblack) {
                 if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -869,6 +879,7 @@ static public boolean alertseparate=false;
                 GluNotBuilder.setCustomContentView(remoteViews);
             } else
                 GluNotBuilder.setContent(remoteViews);
+            }
             }
     if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
         GluNotBuilder.setTimeoutAfter(glucosetimeout);

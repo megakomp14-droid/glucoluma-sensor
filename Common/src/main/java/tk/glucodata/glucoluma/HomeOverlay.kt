@@ -33,6 +33,8 @@ object HomeOverlay {
     private var layer: View? = null
     private var owner: MainActivity? = null
     private var engineOpen = false
+    /** A single engine panel opened from the new Expert screen: back to that screen when it closes. */
+    private var panelMode = false
     private var stoppedAt = 0L
 
     private fun attach(a: MainActivity) {
@@ -105,10 +107,38 @@ object HomeOverlay {
     fun handle(a: MainActivity, action: String) {
         when (action) {
             "sensor" -> ui?.connectOpen = true
-            "expert" -> openEngine(a, "settings")
+            "expert" -> runCatching { a.startActivity(android.content.Intent(a, GlucoLumaExpertActivity::class.java)) }
+            "expertOld" -> openEngine(a, "settings")
             "share" -> ui?.share()
             "exit" -> tk.glucodata.GlucoLumaExit.exit(a)
+            else -> if (action.startsWith("panel:")) openPanel(a, action.removePrefix("panel:"))
         }
+    }
+
+    private fun openPanel(a: MainActivity, id: String) {
+        engineOpen = true
+        render(a)
+        if (!GlucoLumaEngine.panel(a, id)) { closeEngine(a); return }
+        panelMode = true
+        val h = android.os.Handler(android.os.Looper.getMainLooper())
+        var seen = false
+        val started = System.currentTimeMillis()
+        val tick = object : Runnable {
+            override fun run() {
+                if (!panelMode || !engineOpen) { panelMode = false; return }
+                val n = GlucoLumaEngine.openPanels()
+                if (n > 0) seen = true
+                if (seen && n == 0) {
+                    panelMode = false
+                    closeEngine(a)
+                    runCatching { a.startActivity(android.content.Intent(a, GlucoLumaExpertActivity::class.java)) }
+                    return
+                }
+                if (!seen && System.currentTimeMillis() - started > 2_000) { panelMode = false; return }
+                h.postDelayed(this, 400)
+            }
+        }
+        h.postDelayed(tick, 400)
     }
 
     /** Explains what comes next, then reveals the engine screen. */
