@@ -80,6 +80,18 @@ class GlucoLumaGs1Activity : ComponentActivity() {
                 }
                 Text(t("g1_intro"), fontSize = 14.sp, color = c.secondary)
                 LumaCard {
+                    Text("📶 " + t("g1_frames"), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = c.text)
+                    Text(t("g1_plain") + ": " + Gs1Accuracy.plainFrames + "   ·   " + t("g1_enc") + ": " + Gs1Accuracy.encryptedFrames,
+                        fontSize = 14.sp, color = c.secondary, modifier = Modifier.padding(top = 4.dp))
+                    Text(
+                        when {
+                            Gs1Accuracy.plainFrames == 0 && Gs1Accuracy.encryptedFrames == 0 -> "⚠ " + t("g1_none")
+                            Gs1Accuracy.plainFrames > 0 && s == null -> "⚠ " + t("g1_noOfficial")
+                            else -> "✅ " + t("g1_flow")
+                        }, fontSize = 13.sp, color = c.text, modifier = Modifier.padding(top = 6.dp),
+                    )
+                }
+                LumaCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(t("g1_dual"), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = c.text)
