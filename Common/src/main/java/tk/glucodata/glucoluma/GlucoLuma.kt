@@ -49,8 +49,30 @@ object GlucoLuma {
         activity.startActivity(Intent(activity, GlucoLumaSetupActivity::class.java).putExtra("manual", true))
     }
 
-    fun language(): String = when (Locale.getDefault().language) {
-        "ru" -> "ru"; "uk" -> "uk"; "hi" -> "hi"; else -> "en"
+    /** Language chosen on the first screen, or the phone's language. */
+    fun language(): String {
+        val chosen = runCatching {
+            tk.glucodata.Applic.app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("lang", null)
+        }.getOrNull()
+        if (chosen in setOf("ru", "uk", "en", "hi")) return chosen!!
+        return when (Locale.getDefault().language) { "ru" -> "ru"; "uk" -> "uk"; "hi" -> "hi"; else -> "en" }
+    }
+
+    fun setLanguage(c: Context, lang: String) =
+        prefs(c).edit().putString("lang", lang).apply()
+
+    /** POST /v1/password/forgot — the server e-mails a reset link. Blocking. */
+    fun forgotPassword(email: String): Boolean {
+        val body = JSONObject().put("email", email.trim().lowercase())
+            .put("language", language().let { if (it == "hi") "en" else it })
+        val c = URL("$SERVICE/v1/password/forgot").openConnection() as HttpURLConnection
+        return try {
+            c.requestMethod = "POST"; c.doOutput = true
+            c.connectTimeout = 20_000; c.readTimeout = 20_000
+            c.setRequestProperty("Content-Type", "application/json")
+            c.outputStream.use { it.write(body.toString().toByteArray()) }
+            c.responseCode in 200..299
+        } catch (e: IOException) { false } finally { c.disconnect() }
     }
 
     /** POST /v1/auth. Blocking: call off the main thread. action is "login" or "register". */
@@ -101,6 +123,7 @@ object GlucoLuma {
 
     fun disconnect(c: Context) {
         Natives.setNightUploader("", "", false, false)
-        prefs(c).edit().clear().apply()
+        val lang = prefs(c).getString("lang", null)
+        prefs(c).edit().clear().apply { if (lang != null) putString("lang", lang) }.apply()
     }
 }

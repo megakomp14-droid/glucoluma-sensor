@@ -25,14 +25,16 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.activity.compose.setContent
 
 /**
  * First run of GlucoLuma Sensor: sign in or create a GlucoLuma account and the
  * cloud upload is configured automatically. Then three short steps: sensor, battery, family.
  * Built with plain views so it adds no new dependencies to the Juggluco build.
  */
-class GlucoLumaSetupActivity : Activity() {
-    private val lang = GlucoLuma.language()
+class GlucoLumaSetupActivity : androidx.activity.ComponentActivity() {
+    private val lang get() = GlucoLuma.language()
+    private lateinit var scroll: ScrollView
     private fun t(key: String) = Texts.get(lang, key)
 
     private val mint = Color.rgb(11, 138, 114)
@@ -44,7 +46,7 @@ class GlucoLumaSetupActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val scroll = ScrollView(this)
+        scroll = ScrollView(this)
         scroll.isFillViewport = true
         scroll.background = GradientDrawable(
             GradientDrawable.Orientation.TOP_BOTTOM,
@@ -107,40 +109,18 @@ class GlucoLumaSetupActivity : Activity() {
 
     // ---------- step 1: account ----------
     private fun showSignIn(register: Boolean) {
-        root.removeAllViews()
-        header()
-        val c = card()
-        c.addView(text(t(if (register) "create" else "signin"), 22f, bold = true))
-        c.addView(text(t("why"), 14f, grey).apply { setPadding(0, dp(6), 0, 0) })
-        val email = field(t("email"), false)
-        val password = field(t("password"), true)
-        val error = text("", 14f, red).apply { visibility = View.GONE; setPadding(0, dp(8), 0, 0) }
-        val busy = ProgressBar(this).apply { visibility = View.GONE }
-        c.addView(email); c.addView(password); c.addView(error); c.addView(busy)
-        lateinit var go: Button
-        go = primary(t(if (register) "create" else "signin")) {
-            val e = email.text.toString().trim(); val p = password.text.toString()
-            if (!e.contains("@") || p.length < 6) { error.text = t("check"); error.visibility = View.VISIBLE; return@primary }
-            go.isEnabled = false; busy.visibility = View.VISIBLE; error.visibility = View.GONE
-            Thread {
-                val result = runCatching { GlucoLuma.authenticate(if (register) "register" else "login", e, p) }
-                runOnUiThread {
-                    go.isEnabled = true; busy.visibility = View.GONE
-                    result.onSuccess { GlucoLuma.apply(this, it); showDone() }
-                    result.onFailure { f ->
-                        val code = (f as? GlucoLuma.Failure)?.code ?: "server"
-                        error.text = t("err_$code").takeIf { it != "err_$code" } ?: t("err_server")
-                        error.visibility = View.VISIBLE
-                        if (code == "account_exists") showSignIn(register = false)
-                    }
-                }
-            }.start()
+        tk.glucodata.glucoluma.ui.ThemePref.load(this)
+        setContent {
+            tk.glucodata.glucoluma.ui.LumaTheme(dark = tk.glucodata.glucoluma.ui.ThemePref.dark()) {
+                SignInScreen(this, register,
+                    onSignedIn = { account ->
+                        GlucoLuma.apply(this, account)
+                        setContentView(scroll)
+                        showDone()
+                    },
+                    onLater = { GlucoLuma.skip(this); finish() })
+            }
         }
-        c.addView(go)
-        c.addView(link(t(if (register) "have" else "noacc")) { showSignIn(!register) })
-        root.addView(c)
-        root.addView(link(t("later"), grey) { GlucoLuma.skip(this); finish() }.apply { gravity = Gravity.CENTER_HORIZONTAL })
-        root.addView(text(t("gpl"), 11f, grey, center = true).apply { setPadding(0, dp(12), 0, 0) })
     }
 
     // ---------- step 2: what to do next ----------
@@ -516,6 +496,24 @@ internal object Texts {
         "si_app" to arrayOf("Через приложение SIBIONICS (если датчик уже работает в нём)", "Через застосунок SIBIONICS (якщо датчик уже працює в ньому)", "Via the SIBIONICS app (if the sensor already runs there)", "SIBIONICS ऐप के माध्यम से"),
         "ex_gscan" to arrayOf("Сканер кодов Google", "Сканер кодів Google", "Google code scanner", "Google कोड स्कैनर"),
         "ex_gscanHint" to arrayOf("Выключено — используется встроенный сканер (надёжнее)", "Вимкнено — використовується вбудований сканер (надійніше)", "Off — the built-in scanner is used (more reliable)", "बंद — अंतर्निहित स्कैनर"),
+        "signinShort" to arrayOf("Вход", "Вхід", "Sign in", "साइन इन"),
+        "createShort" to arrayOf("Регистрация", "Реєстрація", "Create account", "खाता बनाएँ"),
+        "welcomeBack" to arrayOf("С возвращением! Войдите в свой аккаунт GlucoLuma.", "З поверненням! Увійдіть у свій акаунт GlucoLuma.", "Welcome back! Sign in to your GlucoLuma account.", "फिर से स्वागत है! साइन इन करें।"),
+        "emailShort" to arrayOf("Эл. почта", "Ел. пошта", "Email", "ईमेल"),
+        "passShort" to arrayOf("Пароль (от 6 символов)", "Пароль (від 6 символів)", "Password (6+ characters)", "पासवर्ड (6+ अक्षर)"),
+        "typo" to arrayOf("Возможно, вы имели в виду:", "Можливо, ви мали на увазі:", "Did you mean:", "क्या आपका मतलब:"),
+        "rememberMe" to arrayOf("Запомнить меня на этом телефоне", "Запам'ятати мене на цьому телефоні", "Remember me on this phone", "इस फ़ोन पर याद रखें"),
+        "forgot" to arrayOf("Забыли пароль?", "Забули пароль?", "Forgot password?", "पासवर्ड भूल गए?"),
+        "forgotBody" to arrayOf("Отправим на вашу почту письмо со ссылкой — по ней можно задать новый пароль.", "Надішлемо на вашу пошту лист із посиланням — за ним можна задати новий пароль.", "We'll email you a link to set a new password.", "हम नया पासवर्ड सेट करने का लिंक ईमेल करेंगे।"),
+        "forgotSend" to arrayOf("Отправить ссылку", "Надіслати посилання", "Send the link", "लिंक भेजें"),
+        "forgotSent" to arrayOf("Письмо отправлено на {email}. Проверьте также папку «Спам».", "Лист надіслано на {email}. Перевірте також теку «Спам».", "Email sent to {email}. Check your Spam folder too.", "{email} पर ईमेल भेजा गया। स्पैम भी देखें।"),
+        "b_family" to arrayOf("Близкие видят сахар", "Рідні бачать цукор", "Family sees glucose", "परिवार देखता है"),
+        "b_alarms" to arrayOf("Тревоги не пропустить", "Тривоги не пропустити", "Alarms you won't miss", "अलार्म न चूकें"),
+        "b_watch" to arrayOf("На часах и экране", "На годиннику й екрані", "On watch & lock screen", "घड़ी पर"),
+        "pw_weak" to arrayOf("Слабый пароль", "Слабкий пароль", "Weak password", "कमज़ोर पासवर्ड"),
+        "pw_ok" to arrayOf("Нормальный пароль", "Нормальний пароль", "OK password", "ठीक पासवर्ड"),
+        "pw_good" to arrayOf("Хороший пароль", "Добрий пароль", "Good password", "अच्छा पासवर्ड"),
+        "pw_strong" to arrayOf("Надёжный пароль", "Надійний пароль", "Strong password", "मज़बूत पासवर्ड"),
         "w_title" to arrayOf("Часы", "Годинник", "Watches", "घड़ियाँ"),
         "w_menuHint" to arrayOf("Сахар на руке: Wear OS, Garmin, Xiaomi, Amazfit и другие", "Цукор на руці: Wear OS, Garmin, Xiaomi, Amazfit та інші", "Glucose on your wrist: Wear OS, Garmin, Xiaomi, Amazfit and more", "कलाई पर ग्लूकोज़"),
         "w_intro" to arrayOf("Включите вашу марку часов — сахар будет на руке. Можно включить несколько.", "Увімкніть вашу марку годинника — цукор буде на руці. Можна кілька.", "Switch on your watch brand and glucose appears on your wrist. You can switch on several.", "अपनी घड़ी का ब्रांड चालू करें।"),
