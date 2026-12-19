@@ -7,7 +7,13 @@ public final class GlucoLumaEngine {
 
     /** Opens the camera to read the code on a sensor box (Dexcom, SIBIONICS, Libre 3 and others). */
     public static boolean scanCode(MainActivity activity) {
+        return scanCode(activity, true);
+    }
+
+    /** [google]: the Google code scanner (as in Juggluco); otherwise the built-in camera scanner. */
+    public static boolean scanCode(MainActivity activity, boolean google) {
         if (BuildConfig.SiBionics != 1) return false;
+        try { Natives.setGoogleScan(google); } catch (Throwable ignored) {}
         PhotoScan.scan(activity, MainActivity.REQUEST_BARCODE);
         return true;
     }

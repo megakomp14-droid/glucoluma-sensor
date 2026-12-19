@@ -41,3 +41,12 @@ Copyright (c) 2025, GPL-3.0-or-later (commit c8d924f). Used for the GS1 double-c
 the authentication scheme and the G6 sensor-code table from
 [xDrip+](https://github.com/NightscoutFoundation/xDrip) (package `com.eveningoutpost.dexdrip.g5model`,
 jamorham, joeginley and contributors), GPL-3.0-or-later.
+
+## Trademarks — additional term under GPL-3.0 section 7(e)
+
+"GlucoLuma", "GlucoLuma Sensor", "GlucoLuma Plus" and the GlucoLuma logo and app icons are
+trademarks of CWLL «SC.MEGAKOMP». As permitted by section 7(e) of the GNU General Public License
+version 3, no rights are granted to use these names, logos or icons. Anyone who distributes a
+modified version of this program must give it a different name and remove the GlucoLuma logo and
+icons. The code itself remains free software under GPL-3.0-or-later; copyright notices of
+Juggluco (Jaap Korthals Altes), xDrip+, Gluco Glance and CWLL «SC.MEGAKOMP» must be kept.

@@ -121,7 +121,11 @@ fun BoxScope.ConnectPanel(activity: MainActivity, onClose: () -> Unit) {
             Spacer(Modifier.height(8.dp))
             PrimaryButton("📷 " + t("si_scan")) {
                 onClose()
-                if (!GlucoLumaEngine.scanCode(activity)) HomeOverlay.openEngine(activity, "sensor")
+                if (!GlucoLumaEngine.scanCode(activity, true)) HomeOverlay.openEngine(activity, "sensor")
+            }
+            TextLink(t("si_scan2"), modifier = Modifier.align(Alignment.CenterHorizontally), color = c.secondary) {
+                onClose()
+                if (!GlucoLumaEngine.scanCode(activity, false)) HomeOverlay.openEngine(activity, "sensor")
             }
             Spacer(Modifier.height(12.dp))
             Text("GS3", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = c.text)
@@ -145,7 +149,7 @@ fun BoxScope.ConnectPanel(activity: MainActivity, onClose: () -> Unit) {
             Spacer(Modifier.height(10.dp))
             PrimaryButton(t("connCamButton")) {
                 onClose()
-                if (!GlucoLumaEngine.scanCode(activity)) HomeOverlay.openEngine(activity, "sensor")
+                if (!GlucoLumaEngine.scanCode(activity, true)) HomeOverlay.openEngine(activity, "sensor")
             }
         }
 
