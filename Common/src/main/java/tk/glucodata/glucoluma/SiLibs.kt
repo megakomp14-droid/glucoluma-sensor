@@ -67,8 +67,8 @@ object SiLibs {
      */
     val generations: List<Pair<String, List<String>>> = listOf(
         "GS1" to listOf("libnative-algorithm-v1_1_3_B.so", "libnative-algorithm-jni-v113B.so"),
+        "GS1 (1.1.5G)" to listOf("libnative-algorithm-v1_1_5G.so", "libnative-algorithm-jni-v115G.so"),
         "SIBIONICS 2 / GS1 new" to listOf("libnative-algorithm-jni-v116A.so", "libdata-handle-lib.so"),
-        "History" to listOf("libnative-algorithm-v1_1_5G.so", "libnative-algorithm-jni-v115G.so"),
     )
 
     /** Which generations are ready with the libraries copied to this phone. */

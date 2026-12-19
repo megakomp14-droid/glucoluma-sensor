@@ -38,6 +38,7 @@ private:
    bool newSI;
    double process2(int index,double value, double temp);
    double process3(int index,double value, double temp);
+   double process4(int index,double value, double temp);
  jlong     handleOneGlucose(SensorGlucoseData *sens,int sensorindex,uint32_t nowsecs,int index,int tempin,int current,int reindex,time_t eventTime);
 //   jlong     handleOneGlucose(SensorGlucoseData *sens,sensor *sensor,int sensorindex,uint32_t nowsecs,int index,int temp,int current,int reindex,int trend,time_t eventTime);
    jlong handleGlucoses(SensorGlucoseData *sens,int sensorindex,uint32_t nowsecs,const std::uint8_t* decoded_records, std::size_t record_count);

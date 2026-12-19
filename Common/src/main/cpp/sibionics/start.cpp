@@ -352,6 +352,21 @@ extern bool loadjson(SensorGlucoseData *sens, const char *statename,const Algori
 #define vers(x) x ##3
 #include "jnifuncs.hpp"
 
+/* GlucoLuma: older Juggluco / SIBIONICS apps ship the 1.1.3B algorithm instead of 1.1.5G.
+   Build it too and use whichever set is present among the copied libraries. */
+#undef algLibName
+#undef jniAlglib
+#undef vers
+#undef algjavastr
+#undef jsonname
+#define jsonname(et,end) "_ZN22NativeAlgorithmV1_1_3B23" #et  "JsonAlgorithmContext" #end
+#define algLibName "/libnative-algorithm-v1_1_3_B.so";
+#define jniAlglib     "/libnative-algorithm-jni-v113B.so";
+#define algjavastr(x) "Java_com_algorithm_v1_11_13_1b_NativeAlgorithmLibraryV1_11_13B_" #x
+#define vers(x) x ##4
+#include "jnifuncs.hpp"
+#define GLUCOLUMA_SI4 1
+
 #endif
 #endif
 
@@ -438,8 +453,13 @@ bool siInit2()  {
    }
 #endif
 #endif
+bool siUse4=false;
 bool siInit3()  {
+#ifdef GLUCOLUMA_SI4
+   static bool init=(getNativefunctions3()&&getJNIfunctions3()) || (siUse4=(getNativefunctions4()&&getJNIfunctions4()));
+#else
    static bool init=getNativefunctions3()&&getJNIfunctions3() ;
+#endif
    return init;
    }
  bool siInit(bool newSI) {
@@ -488,7 +508,11 @@ SiContext::SiContext(SensorGlucoseData *sens): binState(2,sens->binstatefile,409
         sens->newSI()?initAlgorithm2(sens,binState):
 #endif
 
+#ifdef GLUCOLUMA_SI4
+        (siUse4?initAlgorithm4(sens,binState):initAlgorithm3(sens,binState))),
+#else
         initAlgorithm3(sens,binState)),
+#endif
         newSI(sens->newSI()) {
        };
 void SiContext::release() {
