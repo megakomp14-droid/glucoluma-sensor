@@ -116,6 +116,9 @@ fun BoxScope.ConnectPanel(activity: MainActivity, onClose: () -> Unit) {
             }
         }
 
+        TextLink("🟢 Dexcom G6", modifier = Modifier.align(Alignment.CenterHorizontally)) {
+            onClose(); activity.startActivity(Intent(activity, GlucoLumaG6Activity::class.java))
+        }
         TextLink("🔗 " + t("cp_connect"), modifier = Modifier.align(Alignment.CenterHorizontally)) {
             onClose(); activity.startActivity(Intent(activity, GlucoLumaCompanionActivity::class.java))
         }

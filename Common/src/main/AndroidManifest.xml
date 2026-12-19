@@ -108,6 +108,11 @@
             </intent-filter>
         </service>
         <activity
+            android:name=".glucoluma.GlucoLumaG6Activity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+        <activity
             android:name=".glucoluma.GlucoLumaCompanionActivity"
             android:exported="false"
             android:theme="@android:style/Theme.Material.Light.NoActionBar" />

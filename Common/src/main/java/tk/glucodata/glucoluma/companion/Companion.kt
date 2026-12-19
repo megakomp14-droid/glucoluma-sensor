@@ -114,6 +114,22 @@ object Companion {
         } catch (e: Throwable) { Log.stack(TAG, e) }
     }
 
+    /** A value from a sensor GlucoLuma reads itself outside the engine (Dexcom G6 direct). */
+    @JvmStatic
+    fun onDirect(source: String, mgdl: Double, time: Long, rate: Float) {
+        try {
+            val w = db.writableDatabase
+            w.insertWithOnConflict("readings", null, ContentValues().apply {
+                put("time", time); put("mgdl", mgdl); put("source", source); put("sent", 0)
+            }, SQLiteDatabase.CONFLICT_REPLACE)
+            lastValue = mgdl; lastTime = time; lastSource = source
+            val engine = SensorData.latest()
+            if (engine == null || time - engine.time > 10 * 60_000L)
+                GlucoLumaExternal.glucose(source, mgdl.toFloat(), rate, time)
+            upload()
+        } catch (e: Throwable) { Log.stack(TAG, e) }
+    }
+
     fun history(sinceMs: Long): List<Reading> = runCatching {
         val out = ArrayList<Reading>()
         db.readableDatabase.rawQuery("SELECT time,mgdl FROM readings WHERE time >= ? ORDER BY time", arrayOf(sinceMs.toString())).use { c ->

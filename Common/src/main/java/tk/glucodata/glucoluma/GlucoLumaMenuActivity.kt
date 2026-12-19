@@ -102,6 +102,7 @@ class GlucoLumaMenuActivity : ComponentActivity() {
 
                 Section(t("m_sensor")) {
                     Item("📡", t("connectSensor"), t("connectSensorHint")) { back("sensor") }
+                    Item("🟢", "Dexcom G6", t("g6_menuHint")) { startActivity(Intent(this@GlucoLumaMenuActivity, GlucoLumaG6Activity::class.java)) }
                     Item("🔗", t("cp_title"), t("cp_hint")) { startActivity(Intent(this@GlucoLumaMenuActivity, GlucoLumaCompanionActivity::class.java)) }
                     Item("🗂", t("s_title"), t("s_hint")) { startActivity(Intent(this@GlucoLumaMenuActivity, GlucoLumaSensorsActivity::class.java)) }
                     Item("📊", t("st_title"), t("st_hint")) { startActivity(Intent(this@GlucoLumaMenuActivity, GlucoLumaStatsActivity::class.java)) }

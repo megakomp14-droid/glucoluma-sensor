@@ -34,3 +34,10 @@ The full license text is in LICENSE.txt.
 [Gluco Glance](https://github.com/mohasi/gluco-glance) by Mohammed Asif,
 Copyright (c) 2025, GPL-3.0-or-later (commit c8d924f). Used for the GS1 double-check
 (official vendor value vs open calculation), written to `files/glucoluma/gs1_accuracy.csv`.
+
+## xDrip+ (Dexcom G6 direct connection)
+
+`Common/src/main/java/tk/glucodata/glucoluma/dexcom/` adapts message formats, the CRC table,
+the authentication scheme and the G6 sensor-code table from
+[xDrip+](https://github.com/NightscoutFoundation/xDrip) (package `com.eveningoutpost.dexdrip.g5model`,
+jamorham, joeginley and contributors), GPL-3.0-or-later.
