@@ -25,10 +25,10 @@ jobs:
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           echo "cmake.dir=$ANDROID_HOME/cmake/4.1.2" >> local.properties
       - uses: gradle/actions/setup-gradle@v4
-      - name: Build phone APK (Libre 2/3, Dexcom, without SIBIONICS libraries)
+      - name: Build phone APK (Libre 2/3, Dexcom; SIBIONICS libraries are not bundled)
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon --stacktrace assembleMobileLibre3NosiDexGoogleRelease -Pabi=arm64-v8a
+          ./gradlew --no-daemon --stacktrace assembleMobileLibre3SiDexGoogleRelease -Pabi=arm64-v8a
       - uses: actions/upload-artifact@v4
         if: always()
         with:
