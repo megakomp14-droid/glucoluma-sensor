@@ -1,0 +1,178 @@
+/*
+ * GlucoLuma Sensor — based on Juggluco by Jaap Korthals Altes.
+ * Copyright (C) 2026 CWLL «SC.MEGAKOMP». GPL-3.0-or-later.
+ */
+package tk.glucodata.glucoluma
+
+import android.content.Intent
+import android.os.Bundle
+import android.provider.Settings
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import tk.glucodata.Applic
+import tk.glucodata.Natives
+import tk.glucodata.glucoluma.ui.Caption
+import tk.glucodata.glucoluma.ui.LocalLuma
+import tk.glucodata.glucoluma.ui.LumaCard
+import tk.glucodata.glucoluma.ui.LumaTheme
+import tk.glucodata.glucoluma.ui.PrimaryButton
+import tk.glucodata.glucoluma.ui.Segments
+import tk.glucodata.glucoluma.ui.TextLink
+import java.util.Locale
+import kotlin.math.roundToInt
+
+/**
+ * The few settings most people need, on one screen. Every value is written straight
+ * into the Juggluco engine, so its alarms and graphs follow the same settings.
+ * All other options stay in advanced mode.
+ */
+class GlucoLumaSettingsActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent { LumaTheme(dark = isSystemInDarkTheme()) { Screen() } }
+    }
+
+    @Composable
+    private fun Screen() {
+        val c = LocalLuma.current
+        val lang = GlucoLuma.language()
+        fun t(k: String) = Texts.get(lang, k)
+
+        // 1 is mmol/L, 2 is mg/dL. Engine values are in the chosen unit.
+        var unit by remember { mutableIntStateOf(runCatching { Natives.getunit() }.getOrDefault(1).let { if (it == 2) 2 else 1 }) }
+        val mmol = unit == 1
+        fun eng(read: () -> Float, fallbackMgdl: Float): Float =
+            runCatching { read() }.getOrNull()?.takeIf { it > 0f } ?: if (mmol) fallbackMgdl / 18.0182f else fallbackMgdl
+
+        var targetLow by remember(unit) { mutableFloatStateOf(eng({ Natives.targetlow() }, 70f)) }
+        var targetHigh by remember(unit) { mutableFloatStateOf(eng({ Natives.targethigh() }, 180f)) }
+        var lowOn by remember { mutableStateOf(runCatching { Natives.hasalarmlow() }.getOrDefault(true)) }
+        var highOn by remember { mutableStateOf(runCatching { Natives.hasalarmhigh() }.getOrDefault(true)) }
+        var lossOn by remember { mutableStateOf(runCatching { Natives.hasalarmloss() }.getOrDefault(true)) }
+        var alarmLow by remember(unit) { mutableFloatStateOf(eng({ Natives.alarmlow() }, 70f)) }
+        var alarmHigh by remember(unit) { mutableFloatStateOf(eng({ Natives.alarmhigh() }, 250f)) }
+        var homeOn by remember { mutableStateOf(GlucoLumaHomeActivity.isEnabled(this)) }
+
+        fun saveAlarms() = runCatching {
+            Natives.setalarms(alarmLow, alarmHigh, lowOn, highOn, Natives.hasvaluealarm(), lossOn)
+        }
+        fun saveTarget() = runCatching { Natives.setTargetRange(targetLow, targetHigh) }
+
+        Column(
+            Modifier.fillMaxSize().background(c.background).verticalScroll(rememberScrollState())
+                .statusBarsPadding().navigationBarsPadding().padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Text(t("settings"), fontSize = 30.sp, fontWeight = FontWeight.Black, color = c.text)
+
+            LumaCard {
+                Caption(t("units"), c.accent)
+                Spacer(Modifier.height(8.dp))
+                Segments(listOf("1" to t("mmol"), "2" to t("mgdl")), unit.toString()) { k ->
+                    val u = k.toInt()
+                    if (u != unit) {
+                        runCatching { (application as Applic).setunit(u) }
+                        unit = u
+                    }
+                }
+            }
+
+            LumaCard {
+                Caption(t("target"), c.accent)
+                Text(t("targetHint"), fontSize = 13.sp, color = c.secondary)
+                Limit(t("lowLimit"), targetLow, if (mmol) 3.5f..6.5f else 63f..117f, mmol, c.low) { targetLow = it; saveTarget() }
+                Limit(t("highLimit"), targetHigh, if (mmol) 7.0f..13.0f else 126f..234f, mmol, c.high) { targetHigh = it; saveTarget() }
+            }
+
+            LumaCard {
+                Caption(t("alarms"), c.accent)
+                Toggle(t("alarmLow"), lowOn) { lowOn = it; saveAlarms() }
+                if (lowOn) Limit(t("below"), alarmLow, if (mmol) 3.0f..6.0f else 54f..108f, mmol, c.low) { alarmLow = it; saveAlarms() }
+                Toggle(t("alarmHigh"), highOn) { highOn = it; saveAlarms() }
+                if (highOn) Limit(t("above"), alarmHigh, if (mmol) 8.0f..20.0f else 144f..360f, mmol, c.high) { alarmHigh = it; saveAlarms() }
+                Toggle(t("alarmLoss"), lossOn) { lossOn = it; saveAlarms() }
+                Text(t("alarmNote"), fontSize = 12.sp, color = c.secondary, modifier = Modifier.padding(top = 6.dp))
+            }
+
+            LumaCard {
+                Caption(t("reliability"), c.accent)
+                Row(Modifier.fillMaxWidth().clickable {
+                    runCatching { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+                }.padding(vertical = 10.dp)) {
+                    Column {
+                        Text(t("battery"), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = c.text)
+                        Text(t("batteryHint"), fontSize = 13.sp, color = c.secondary)
+                    }
+                }
+                Toggle(t("homeOn"), homeOn) { homeOn = it; GlucoLumaHomeActivity.setEnabled(this@GlucoLumaSettingsActivity, it) }
+            }
+
+            PrimaryButton(t("done")) { finish() }
+            TextLink(t("allSettings"), color = c.secondary) {
+                setResult(RESULT_FIRST_USER); finish()
+            }
+            Spacer(Modifier.height(20.dp))
+        }
+    }
+
+    @Composable
+    private fun Toggle(title: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+        val c = LocalLuma.current
+        Row(Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(title, fontSize = 15.sp, color = c.text, modifier = Modifier.weight(1f))
+            Switch(checked, onChange, colors = SwitchDefaults.colors(checkedTrackColor = c.accent, checkedThumbColor = c.accentInk))
+        }
+    }
+
+    /** Slider in the engine's unit: steps of 0.1 mmol/L or 1 mg/dL; saved when the finger is lifted. */
+    @Composable
+    private fun Limit(title: String, value: Float, range: ClosedFloatingPointRange<Float>, mmol: Boolean, color: Color, onSave: (Float) -> Unit) {
+        val c = LocalLuma.current
+        var local by remember(value) { mutableFloatStateOf(value.coerceIn(range)) }
+        fun round(v: Float) = if (mmol) (v * 10).roundToInt() / 10f else v.roundToInt().toFloat()
+        Column(Modifier.padding(top = 6.dp)) {
+            Row(Modifier.fillMaxWidth()) {
+                Text(title, color = c.text, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                Text(if (mmol) String.format(Locale.US, "%.1f", local) else local.roundToInt().toString(), color = color, fontWeight = FontWeight.Black)
+            }
+            Slider(
+                value = local, onValueChange = { local = round(it) }, valueRange = range,
+                onValueChangeFinished = { onSave(local) },
+                colors = SliderDefaults.colors(thumbColor = color, activeTrackColor = color, inactiveTrackColor = c.card2),
+            )
+        }
+    }
+}

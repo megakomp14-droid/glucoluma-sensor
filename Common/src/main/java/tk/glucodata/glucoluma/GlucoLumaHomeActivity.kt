@@ -11,6 +11,7 @@ import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -79,6 +80,10 @@ class GlucoLumaHomeActivity : ComponentActivity() {
         }
     }
 
+    private val settings = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        if (it.resultCode == RESULT_FIRST_USER) advanced()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
@@ -92,7 +97,7 @@ class GlucoLumaHomeActivity : ComponentActivity() {
         val lang = GlucoLuma.language()
         fun t(k: String) = Texts.get(lang, k)
         val unit = remember { SensorData.unit() }
-        val thresholds = Thresholds()
+        val thresholds = SensorData.thresholds()
 
         var history by remember { mutableStateOf<List<Reading>>(emptyList()) }
         var latest by remember { mutableStateOf<Reading?>(null) }
@@ -199,6 +204,9 @@ class GlucoLumaHomeActivity : ComponentActivity() {
                     Caption(t("actions"), c.accent)
                     Spacer(Modifier.height(6.dp))
                     ActionRow(t("connectSensor"), t("connectSensorHint")) { advanced() }
+                    ActionRow(t("settings"), t("settingsHint")) {
+                        settings.launch(Intent(this@GlucoLumaHomeActivity, GlucoLumaSettingsActivity::class.java))
+                    }
                     ActionRow(t("family"), t("familyHint")) { GlucoLuma.open(this@GlucoLumaHomeActivity) }
                     ActionRow(t("battery"), t("batteryHint")) {
                         runCatching { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }

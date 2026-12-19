@@ -41,6 +41,15 @@ object SensorData {
         return Reading("local-${g.time}", g.time * 1000L, mgdl, direction)
     }
 
+    /** Target range of the engine (in its unit) converted to mg/dL for the charts. */
+    fun thresholds(): tk.glucodata.glucoluma.ui.Thresholds {
+        val k = if (unit() == GlucoseUnit.MMOL) 18.0182 else 1.0
+        val lo = runCatching { Natives.targetlow().toDouble() }.getOrDefault(0.0) * k
+        val hi = runCatching { Natives.targethigh().toDouble() }.getOrDefault(0.0) * k
+        return if (lo in 40.0..150.0 && hi in 100.0..400.0 && lo < hi) tk.glucodata.glucoluma.ui.Thresholds(lo, hi)
+        else tk.glucodata.glucoluma.ui.Thresholds()
+    }
+
     fun sensorName(): String? = runCatching { Natives.activeSensors()?.firstOrNull() }.getOrNull()
 
     /** Blocking download of the last 24 hours from the GlucoLuma cloud. */
