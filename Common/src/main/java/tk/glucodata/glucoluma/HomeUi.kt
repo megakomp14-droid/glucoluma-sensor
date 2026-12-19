@@ -120,12 +120,15 @@ internal class HomeUi(private val activity: tk.glucodata.MainActivity) {
                 delay(15_000)
             }
         }
+        var cloudLast by remember { mutableStateOf<Reading?>(null) }
+        var hasSensor by remember { mutableStateOf(true) }
         LaunchedEffect(Unit) {
             while (true) {
-                if (GlucoLuma.isConfigured(activity)) {
-                    val h = withContext(Dispatchers.IO) { SensorData.history(activity) }
-                    if (h.isNotEmpty()) history = h
-                }
+                hasSensor = SensorData.hasSensor()
+                val h = withContext(Dispatchers.IO) { SensorData.localHistory() }
+                if (h.isNotEmpty()) history = h
+                if (GlucoLuma.isConfigured(activity))
+                    cloudLast = withContext(Dispatchers.IO) { SensorData.cloudLatest(activity) }
                 delay(60_000)
             }
         }
@@ -133,7 +136,7 @@ internal class HomeUi(private val activity: tk.glucodata.MainActivity) {
         val readings = SensorData.merge(history, latest)
         var recheck by remember { mutableIntStateOf(0) }
         val issues = remember(now, latest, history, recheck) {
-            runCatching { Health.check(activity, latest, history.lastOrNull(), now) }.getOrDefault(emptyList())
+            runCatching { Health.check(activity, latest, cloudLast, now) }.getOrDefault(emptyList())
         }
         val last = readings.lastOrNull()
         val stale = Analysis.isStale(last, now)
@@ -223,6 +226,19 @@ internal class HomeUi(private val activity: tk.glucodata.MainActivity) {
                         Text(t("scanBody"), fontSize = 14.sp, color = c.text, modifier = Modifier.padding(top = 4.dp))
                     }
                 }
+                if (!hasSensor && latest == null) {
+                    Spacer(Modifier.height(12.dp))
+                    LumaCard {
+                        Text("📱 " + t("noSensorTitle"), fontSize = 18.sp, fontWeight = FontWeight.Black, color = c.text)
+                        Text(t("noSensorBody"), fontSize = 14.sp, color = c.secondary, modifier = Modifier.padding(vertical = 6.dp))
+                        PrimaryButton("📡 " + t("connectSensor")) { connectOpen = true }
+                        TextLink("👨‍👩‍👧 " + t("followTitle"), color = c.accent) {
+                            runCatching {
+                                activity.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://glucoluma.megakomp.com.ua/guide/")))
+                            }
+                        }
+                    }
+                }
                 val ch = chain
                 if (ch != null && ch.active) {
                     Spacer(Modifier.height(12.dp))
@@ -268,9 +284,7 @@ internal class HomeUi(private val activity: tk.glucodata.MainActivity) {
                     )
                     Text(t("chartHint"), fontSize = 12.sp, color = c.secondary, textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
-                    if (!GlucoLuma.isConfigured(activity)) {
-                        Text(t("historyNeedsCloud"), fontSize = 12.sp, color = c.secondary, modifier = Modifier.padding(top = 8.dp))
-                    }
+
                 }
 
                 if (issues.isNotEmpty()) {

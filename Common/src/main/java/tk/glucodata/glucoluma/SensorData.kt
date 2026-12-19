@@ -52,13 +52,45 @@ object SensorData {
 
     fun sensorName(): String? = runCatching { Natives.activeSensors()?.firstOrNull() }.getOrNull()
 
-    /** Blocking download of the last 24 hours from the GlucoLuma cloud. */
-    fun history(c: Context): List<Reading> {
+    /** True when a sensor is connected to the engine on this phone. */
+    fun hasSensor(): Boolean = runCatching { !Natives.activeSensors().isNullOrEmpty() }.getOrDefault(false)
+
+    /**
+     * Blocking: the last ~24 hours stored by the engine on this phone, read from its own
+     * xDrip-compatible server on 127.0.0.1 (switched on, phone-only, when it is off).
+     * The free sensor app shows only this phone's own data — never the cloud's.
+     */
+    fun localHistory(): List<Reading> {
+        runCatching {
+            if (!Natives.getusexdripwebserver()) {
+                Natives.setXdripServerLocal(true)
+                Natives.setusexdripwebserver(true)
+            }
+        }
+        val conn = URL("http://127.0.0.1:17580/sgv.json?count=300").openConnection() as HttpURLConnection
+        return try {
+            conn.connectTimeout = 3_000
+            conn.readTimeout = 5_000
+            conn.setRequestProperty("Accept", "application/json")
+            if (conn.responseCode !in 200..299) return emptyList()
+            Reading.decodeArray(conn.inputStream.bufferedReader().use { it.readText() }).sortedBy { it.time }
+        } catch (e: Exception) {
+            emptyList()
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    /** Blocking: the newest value that reached the cloud (only to check that uploads arrive). */
+    fun cloudLatest(c: Context): Reading? = history(c, 1).lastOrNull()
+
+    /** Blocking download of the latest readings from the GlucoLuma cloud. */
+    fun history(c: Context, count: Int = 300): List<Reading> {
         val p = c.getSharedPreferences("glucoluma", Context.MODE_PRIVATE)
         val base = p.getString("readerUrl", null) ?: return emptyList()
         val token = p.getString("readerToken", null) ?: return emptyList()
         if (!base.startsWith("https://")) return emptyList()
-        val conn = URL("$base/api/v1/entries/sgv.json?count=300").openConnection() as HttpURLConnection
+        val conn = URL("$base/api/v1/entries/sgv.json?count=$count").openConnection() as HttpURLConnection
         return try {
             conn.connectTimeout = 15_000
             conn.readTimeout = 15_000

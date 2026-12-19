@@ -61,5 +61,21 @@ object SiLibs {
         return copied
     }
 
+    /**
+     * The exact library versions the engine loads (see cpp/sibionics/start.cpp), per sensor
+     * generation. Juggluco ships these versions; the official app may ship others.
+     */
+    val generations: List<Pair<String, List<String>>> = listOf(
+        "GS1" to listOf("libnative-algorithm-v1_1_3_B.so", "libnative-algorithm-jni-v113B.so"),
+        "SIBIONICS 2 / GS1 new" to listOf("libnative-algorithm-jni-v116A.so", "libdata-handle-lib.so"),
+        "History" to listOf("libnative-algorithm-v1_1_5G.so", "libnative-algorithm-jni-v115G.so"),
+    )
+
+    /** Which generations are ready with the libraries copied to this phone. */
+    fun coverage(c: Context): List<Pair<String, Boolean>> {
+        val have = installed(c).toSet()
+        return generations.map { (name, libs) -> name to libs.all { it in have } }
+    }
+
     fun remove(c: Context) { dir(c).listFiles()?.forEach { it.delete() } }
 }

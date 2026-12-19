@@ -155,6 +155,10 @@ class GlucoLumaSettingsActivity : ComponentActivity() {
                     if (siLibs.isEmpty()) t("siNone") else t("siReady").replace("{n}", siLibs.size.toString()),
                     fontSize = 15.sp, fontWeight = FontWeight.Bold, color = if (siLibs.isEmpty()) c.secondary else c.target,
                 )
+                if (siLibs.isNotEmpty()) SiLibs.coverage(this@GlucoLumaSettingsActivity).forEach { (name, ok) ->
+                    Text((if (ok) "✓ " else "✕ ") + name, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                        color = if (ok) c.target else c.secondary, modifier = Modifier.padding(top = 2.dp))
+                }
                 siMessage?.let { Text(it, fontSize = 13.sp, color = c.secondary, modifier = Modifier.padding(top = 4.dp)) }
                 Spacer(Modifier.height(8.dp))
                 PrimaryButton(t("siImport"), busy = siBusy) {
