@@ -61,7 +61,7 @@ class GlucoLumaWatchActivity : ComponentActivity() {
     @Composable
     private fun Screen() {
         val c = LocalLuma.current
-        var notify by remember { mutableStateOf(runCatching { GlucoLumaWatch.notify() }.getOrDefault(false)) }
+        var notify by remember { mutableStateOf(runCatching { GlucoLumaWatch.notifyOn() }.getOrDefault(false)) }
         var wear by remember { mutableStateOf(runCatching { GlucoLumaWatch.wearOs() }.getOrDefault(false)) }
         var garmin by remember { mutableStateOf(runCatching { GlucoLumaWatch.garmin() }.getOrDefault(false)) }
         var server by remember { mutableStateOf(runCatching { GlucoLumaWatch.webServer() }.getOrDefault(false)) }

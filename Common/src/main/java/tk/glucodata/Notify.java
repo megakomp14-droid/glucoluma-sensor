@@ -431,8 +431,9 @@ private static void showoldglucose() {
         savedInterruptionFilter=-1;
         if(filt<0||Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return;
         try {
-            if(notificationManager.isNotificationPolicyAccessGranted())
-                notificationManager.setInterruptionFilter(filt);
+            final NotificationManager nm=(NotificationManager) Applic.app.getSystemService(Context.NOTIFICATION_SERVICE);
+            if(nm!=null&&nm.isNotificationPolicyAccessGranted())
+                nm.setInterruptionFilter(filt);
             }
         catch(Throwable th) {
             Log.stack(LOG_ID,"restoreInterruptionFilter",th);

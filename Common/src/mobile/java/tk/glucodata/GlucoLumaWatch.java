@@ -16,7 +16,7 @@ public final class GlucoLumaWatch {
     private GlucoLumaWatch() {}
 
     /** Glucose in a phone notification: any watch or band that mirrors notifications shows it. */
-    public static boolean notify() { return Notify.alertwatch; }
+    public static boolean notifyOn() { return Notify.alertwatch; }
     public static void setNotify(boolean on) { Applic.app.setnotify(on); }
 
     /** Wear OS watches (needs the GlucoLuma app on the watch). */
@@ -28,7 +28,7 @@ public final class GlucoLumaWatch {
                 on ? COMPONENT_ENABLED_STATE_ENABLED : COMPONENT_ENABLED_STATE_DISABLED, DONT_KILL_APP);
         } catch (Throwable e) { Log.stack("GlucoLumaWatch", e); }
         if (on) {
-            if (MessageSender.getMessageSender() == null) Applic.initwearos(Applic.app);
+            if (MessageSender.getMessageSender() == null) MessageSender.initwearos(Applic.app);
             else MessageSender.getMessageSender().finddevices();
         }
         Natives.switchSync();
