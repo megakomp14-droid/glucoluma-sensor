@@ -525,6 +525,8 @@ internal object Texts {
         "g1_flow" to arrayOf("Данные идут", "Дані надходять", "Data is flowing", "डेटा आ रहा है"),
         "s_diag" to arrayOf("Диагностика Bluetooth", "Діагностика Bluetooth", "Bluetooth diagnostics", "Bluetooth निदान"),
         "s_diagShare" to arrayOf("Отправить диагностику", "Надіслати діагностику", "Share diagnostics", "निदान भेजें"),
+        "searching" to arrayOf("Ищу датчик…", "Шукаю датчик…", "Looking for the sensor…", "सेंसर खोज रहे हैं…"),
+        "searchingHint" to arrayOf("Связь по Bluetooth, до 10 минут", "Зв'язок через Bluetooth, до 10 хвилин", "Bluetooth link, up to 10 minutes", "Bluetooth, 10 मिनट तक"),
         "w_title" to arrayOf("Часы", "Годинник", "Watches", "घड़ियाँ"),
         "w_menuHint" to arrayOf("Сахар на руке: Wear OS, Garmin, Xiaomi, Amazfit и другие", "Цукор на руці: Wear OS, Garmin, Xiaomi, Amazfit та інші", "Glucose on your wrist: Wear OS, Garmin, Xiaomi, Amazfit and more", "कलाई पर ग्लूकोज़"),
         "w_intro" to arrayOf("Включите вашу марку часов — сахар будет на руке. Можно включить несколько.", "Увімкніть вашу марку годинника — цукор буде на руці. Можна кілька.", "Switch on your watch brand and glucose appears on your wrist. You can switch on several.", "अपनी घड़ी का ब्रांड चालू करें।"),

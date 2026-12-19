@@ -183,13 +183,14 @@ internal class HomeUi(private val activity: tk.glucodata.MainActivity) {
         val model = RingModel(
             value = last?.let { unit.format(it.mgdl) } ?: "—",
             unit = t(if (unit.key == "mmol") "mmol" else "mgdl"),
-            zoneLabel = when { last == null -> t("waiting"); stale -> t("stale"); else -> t(zoneKey) },
+            zoneLabel = when { last == null && hasSensor -> t("searching"); last == null -> t("waiting"); stale -> t("stale"); else -> t(zoneKey) },
             zoneColor = zoneColor,
             arcEnd = if (zone == Zone.IN_RANGE) c.blue else zoneColor,
             fraction = last?.let { fraction(it.mgdl) } ?: 0f,
             arrow = if (stale) "" else last?.arrow ?: "",
             arrowDegrees = last?.arrowDegrees ?: 0f,
             subtitle = when {
+                minutes == null && hasSensor -> t("searchingHint")
                 minutes == null -> t("waitingHint")
                 minutes < 1 -> t("justNow")
                 else -> t("minAgo").replace("{n}", minutes.toString())
@@ -253,6 +254,9 @@ internal class HomeUi(private val activity: tk.glucodata.MainActivity) {
                 Spacer(Modifier.height(10.dp))
                 val problems = issues.count { it.level == Health.Level.PROBLEM }
                 when {
+                    last == null && hasSensor -> Pill("📡 " + t("searching"), c.high, Modifier.clickable {
+                        activity.startActivity(Intent(activity, GlucoLumaSensorsActivity::class.java))
+                    })
                     issues.isEmpty() -> Pill("✓ " + t("allGood"), c.target)
                     problems > 0 -> Pill("⚠ " + t("needsAttention").replace("{n}", issues.size.toString()), c.low)
                     else -> Pill(t("tips").replace("{n}", issues.size.toString()), c.high)
