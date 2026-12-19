@@ -285,7 +285,7 @@ internal class HomeUi(private val activity: tk.glucodata.MainActivity) {
                 LumaCard {
                     Caption(t("actions"), c.accent)
                     Spacer(Modifier.height(6.dp))
-                    ActionRow(t("connectSensor"), t("connectSensorHint")) { ConnectSheet.open(activity) }
+                    ActionRow(t("connectSensor"), t("connectSensorHint")) { connectOpen = true }
                     ActionRow(t("settings"), t("settingsHint")) {
                         activity.startActivity(Intent(activity, GlucoLumaSettingsActivity::class.java))
                     }
