@@ -141,11 +141,6 @@ class GlucoLumaSettingsActivity : ComponentActivity() {
                 }
                 Spacer(Modifier.height(6.dp))
                 PrimaryButton("▶ " + t("alarmTest")) { SafeAlarms.test(this@GlucoLumaSettingsActivity) }
-                TextLink("🚨 " + t("alarmTrial")) {
-                    if (!tk.glucodata.GlucoLumaExternal.testAlarm())
-                        android.widget.Toast.makeText(this@GlucoLumaSettingsActivity, t("err_server"), android.widget.Toast.LENGTH_SHORT).show()
-                }
-                Text(t("alarmTrialHint"), fontSize = 12.sp, color = c.secondary)
                 TextLink("🎵 " + t("snd_title") + " →") { startActivity(android.content.Intent(this@GlucoLumaSettingsActivity, GlucoLumaSoundsActivity::class.java)) }
                 Toggle(t("alarmHigh"), highOn) { highOn = it; saveAlarms() }
                 if (highOn) Limit(t("above"), alarmHigh, if (mmol) 8.0f..20.0f else 144f..360f, mmol, c.high) { alarmHigh = it; saveAlarms() }
