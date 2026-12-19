@@ -63,7 +63,7 @@ import tk.glucodata.glucoluma.ui.Zone
 
 /**
  * The GlucoLuma home screen shown on top of the Juggluco engine.
- * "Advanced mode" closes it and returns to the full Juggluco screen underneath.
+ * The engine screen underneath is opened only through [EngineMode].
  */
 class GlucoLumaHomeActivity : ComponentActivity() {
     companion object {
@@ -81,11 +81,15 @@ class GlucoLumaHomeActivity : ComponentActivity() {
     }
 
     private val settings = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        if (it.resultCode == RESULT_FIRST_USER) advanced()
+        if (it.resultCode == RESULT_FIRST_USER) EngineMode.open(this, "settings")
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Back leaves the app running in the background instead of revealing the engine screen.
+        onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() { moveTaskToBack(true) }
+        })
         setContent {
             LumaTheme(dark = isSystemInDarkTheme()) { Home() }
         }
@@ -229,7 +233,7 @@ class GlucoLumaHomeActivity : ComponentActivity() {
                 LumaCard {
                     Caption(t("actions"), c.accent)
                     Spacer(Modifier.height(6.dp))
-                    ActionRow(t("connectSensor"), t("connectSensorHint")) { advanced() }
+                    ActionRow(t("connectSensor"), t("connectSensorHint")) { EngineMode.open(this@GlucoLumaHomeActivity, "sensor") }
                     ActionRow(t("settings"), t("settingsHint")) {
                         settings.launch(Intent(this@GlucoLumaHomeActivity, GlucoLumaSettingsActivity::class.java))
                     }
@@ -239,17 +243,11 @@ class GlucoLumaHomeActivity : ComponentActivity() {
                     }
                 }
                 Spacer(Modifier.height(16.dp))
-                PrimaryButton(t("advanced")) { advanced() }
-                TextLink(t("alwaysAdvanced"), color = c.secondary) {
-                    setEnabled(this@GlucoLumaHomeActivity, false); advanced()
-                }
                 Text(t("disclaimer"), fontSize = 11.sp, color = c.secondary, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 14.dp))
             }
         }
     }
 
-    /** Back to the full Juggluco screen: sensor scanning, alarms and every setting live there. */
-    private fun advanced() = finish()
 
     @Composable
     private fun Mini(title: String, value: String, modifier: Modifier) {

@@ -787,7 +787,6 @@ if(!isWearable) {
       startall();
       Natives.onCreate();
       if(!isWearable) {
-          tk.glucodata.glucoluma.GlucoLumaHomeActivity.maybeShow(this);
           tk.glucodata.glucoluma.GlucoLuma.maybeStartSetup(this);
           }
      if(!isWearable&&Menus.on)
@@ -961,6 +960,7 @@ static boolean tocalendarapp=false;
     protected void onResume() {
     if(doLog) {Log.i(LOG_ID,"onResume");};;
     super.onResume();
+    if(!isWearable) tk.glucodata.glucoluma.EngineMode.onResume(this);
     if(!isWearable && Build.VERSION.SDK_INT>=28) ActivityHealth.onResume(this);
     if(curve!=null) {
         if(!curve.waitnfc) {
@@ -1283,6 +1283,7 @@ void activateresult(boolean res) {
     }
 @Override
 protected void onStop() {
+    if(!isWearable) tk.glucodata.glucoluma.EngineMode.onStop(this);
     {if(doLog) {Log.i(LOG_ID,"onStop");};};
     super.onStop();
     active=false;

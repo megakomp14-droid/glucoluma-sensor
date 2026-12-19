@@ -33,6 +33,8 @@ object GlucoLuma {
     fun isConfigured(c: Context) = email(c) != null
     private fun isSkipped(c: Context) = prefs(c).getBoolean("skipped", false)
 
+    fun done(c: Context) = isConfigured(c) || isSkipped(c)
+
     fun skip(c: Context) { prefs(c).edit().putBoolean("skipped", true).apply() }
 
     /** Called from MainActivity.onCreate: shows the GlucoLuma first-run screen once. */
