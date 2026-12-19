@@ -83,6 +83,18 @@ public final class GlucoLumaEngine {
 
     private static String tm(java.text.SimpleDateFormat f, long t) { return t == 0L ? "—" : f.format(new java.util.Date(t)); }
 
+    /** Keep reconnecting to the sensor at once after every drop (Juggluco's "Autoconnect"). */
+    public static void keepConnected() {
+        try {
+            if (!Natives.getAndroid13()) {
+                SensorBluetooth.setAutoconnect(true);
+                SensorBluetooth.goscan();
+            }
+        } catch (Throwable e) {
+            Log.stack("GlucoLumaEngine", e);
+        }
+    }
+
     /** Turns Bluetooth use on and rebuilds the list of sensors to connect to. */
     public static void restartBluetooth(MainActivity act) {
         try {

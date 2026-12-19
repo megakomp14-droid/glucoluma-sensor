@@ -75,6 +75,14 @@ object HomeOverlay {
     fun onResume(a: MainActivity) {
         if (!GlucoLuma.done(a)) return
         SafeAlarms.applyDefaults(a)
+        // Values every minute, as with Juggluco: reconnect to the sensor immediately after each drop.
+        run {
+            val p = a.getSharedPreferences("glucoluma", android.content.Context.MODE_PRIVATE)
+            if (!p.getBoolean("autoconnectV1", false)) {
+                GlucoLumaEngine.keepConnected()
+                p.edit().putBoolean("autoconnectV1", true).apply()
+            }
+        }
         // Without "Nearby devices" the sensor is never reached (0 Bluetooth packets).
         if (System.currentTimeMillis() - askedBt > 60_000L) {
             askedBt = System.currentTimeMillis()
