@@ -51,6 +51,7 @@ object HomeOverlay {
         }
         a.addContentView(frame, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         ui = home; layer = frame; owner = a
+        runCatching { a.applyScreenOrientation(a.resources.configuration) }
         a.onBackPressedDispatcher.addCallback(a, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() = back(a)
         })
@@ -155,8 +156,12 @@ object HomeOverlay {
 
     fun closeEngine(a: MainActivity) { engineOpen = false; render(a) }
 
+    /** True while the GlucoLuma screen (not the engine) is what the user sees. */
+    @JvmStatic fun homeShown(): Boolean = layer != null && !engineOpen
+
     private fun render(a: MainActivity) {
         layer?.visibility = if (engineOpen) View.GONE else View.VISIBLE
+        runCatching { a.applyScreenOrientation(a.resources.configuration) }
         val root = a.window?.decorView as? ViewGroup ?: return
         val existing = root.findViewWithTag<View>(BUTTON)
         if (!engineOpen) { existing?.let { root.removeView(it) }; return }

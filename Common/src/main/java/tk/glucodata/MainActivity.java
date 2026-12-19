@@ -649,6 +649,11 @@ public boolean isHandlingConfigurationChange() {
 public void applyScreenOrientation(Configuration config) {
 if(!isWearable) {
     try {
+    // GlucoLuma: our screens follow the phone like any app (portrait, or rotate when auto-rotate is on).
+    if(tk.glucodata.glucoluma.HomeOverlay.homeShown()) {
+        requestOrientationOnce(ActivityInfo.SCREEN_ORIENTATION_USER);
+        return;
+        }
     /*
     if(menuForcesLandscape) {
         forceMenuLandscape();

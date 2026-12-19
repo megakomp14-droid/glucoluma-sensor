@@ -96,6 +96,10 @@
             android:exported="false"
             android:theme="@android:style/Theme.Material.Light.NoActionBar" />
         <activity
+            android:name=".glucoluma.GlucoLumaGs1Activity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+        <activity
             android:name=".glucoluma.GlucoLumaExpertActivity"
             android:exported="false"
             android:theme="@android:style/Theme.Material.Light.NoActionBar" />

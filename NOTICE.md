@@ -27,3 +27,10 @@ The full license text is in LICENSE.txt.
   repository or distributed by us.
 - **Google Play edition** (planned): this copy step will be removed until SIBIONICS gives written
   permission. Google Play does not allow downloading or loading executable code from outside Play.
+
+## Gluco Glance (SIBIONICS GS1 frame parsing)
+
+`Common/src/main/java/tk/glucodata/glucoluma/gs1/Gs1Protocol.kt` is adapted from
+[Gluco Glance](https://github.com/mohasi/gluco-glance) by Mohammed Asif,
+Copyright (c) 2025, GPL-3.0-or-later (commit c8d924f). Used for the GS1 double-check
+(official vendor value vs open calculation), written to `files/glucoluma/gs1_accuracy.csv`.

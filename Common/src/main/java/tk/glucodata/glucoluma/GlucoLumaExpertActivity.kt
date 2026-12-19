@@ -142,6 +142,7 @@ class GlucoLumaExpertActivity : ComponentActivity() {
                 Section("🎯 " + t("ex_accuracy")) {
                     Item("📏", t("ex_cal"), t("ex_calHint")) { panel("calibration") }
                     Item("🩸", t("ex_meters"), t("ex_metersHint")) { panel("meters") }
+                    Item("🎯", t("g1_title"), t("g1_hint")) { startActivity(Intent(this@GlucoLumaExpertActivity, GlucoLumaGs1Activity::class.java)) }
                 }
 
                 Section("💾 " + t("ex_data")) {

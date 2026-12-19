@@ -301,6 +301,7 @@ private void  sendtime() {
 
 private void   processchanged(byte[] value) {
    long timmsec=System.currentTimeMillis();
+  tk.glucodata.glucoluma.gs1.Gs1Accuracy.onFrame(SerialNumber, value, timmsec);
   long res=Natives.SIprocessData(dataptr, value,timmsec);
   if(res==10L) {
        tryer(()->writeReset());
@@ -371,6 +372,7 @@ private void   processchanged(byte[] value) {
       return;
       }
    handleGlucoseResult(res,timmsec);
+   tk.glucodata.glucoluma.gs1.Gs1Accuracy.onOfficial(SerialNumber, (int)(res & 0xFFFFFFFFL), timmsec);
    }
 /*
 void testchanged() {
