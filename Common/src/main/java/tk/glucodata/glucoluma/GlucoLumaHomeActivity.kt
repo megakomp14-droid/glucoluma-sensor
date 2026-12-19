@@ -128,6 +128,14 @@ class GlucoLumaHomeActivity : ComponentActivity() {
         var mode by remember { mutableIntStateOf(0) }
         var hours by remember { mutableIntStateOf(6) }
 
+        var chain by remember { mutableStateOf<Chain.State?>(null) }
+        var acking by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) {
+            while (true) {
+                chain = withContext(Dispatchers.IO) { Chain.state(this@GlucoLumaHomeActivity) }
+                delay(30_000)
+            }
+        }
         LaunchedEffect(Unit) {
             while (true) {
                 latest = SensorData.latest()
@@ -221,6 +229,21 @@ class GlucoLumaHomeActivity : ComponentActivity() {
                     issues.isEmpty() -> Pill("✓ " + t("allGood"), c.target)
                     problems > 0 -> Pill("⚠ " + t("needsAttention").replace("{n}", issues.size.toString()), c.low)
                     else -> Pill(t("tips").replace("{n}", issues.size.toString()), c.high)
+                }
+                val ch = chain
+                if (ch != null && ch.active) {
+                    Spacer(Modifier.height(12.dp))
+                    LumaCard {
+                        Text("🚨 " + t(if (ch.urgent) "chainUrgent" else "chainTitle"), fontSize = 18.sp, fontWeight = FontWeight.Black, color = c.low)
+                        Text(t("chainBody").replace("{v}", unit.format(ch.mgdl)), fontSize = 14.sp, color = c.text, modifier = Modifier.padding(vertical = 6.dp))
+                        PrimaryButton(t("chainAck"), busy = acking) {
+                            acking = true
+                            Thread {
+                                val ok = Chain.acknowledge(this@GlucoLumaHomeActivity)
+                                runOnUiThread { acking = false; if (ok) chain = null }
+                            }.start()
+                        }
+                    }
                 }
                 Spacer(Modifier.height(18.dp))
                 OrbitRing(model, mode, onTap = { mode = (mode + 1) % 3 })

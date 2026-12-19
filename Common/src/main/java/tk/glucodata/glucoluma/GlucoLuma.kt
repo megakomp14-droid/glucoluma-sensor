@@ -23,7 +23,7 @@ object GlucoLuma {
     const val SERVICE = "https://glucoluma.megakomp.com.ua"
     private const val PREFS = "glucoluma"
 
-    data class Account(val email: String, val uploadUrl: String, val readerUrl: String, val readerToken: String)
+    data class Account(val email: String, val uploadUrl: String, val readerUrl: String, val readerToken: String, val session: String = "")
 
     class Failure(val code: String) : Exception(code)
 
@@ -77,7 +77,7 @@ object GlucoLuma {
             if (code !in 200..299) throw Failure(v.optString("error").ifBlank { if (code == 401) "invalid_credentials" else "server" })
             val upload = v.optJSONObject("juggluco")?.optString("url").orEmpty()
             if (!upload.startsWith("https://")) throw Failure("server")
-            return Account(email.trim().lowercase(), upload, v.optString("nightscoutURL"), v.optString("readerToken"))
+            return Account(email.trim().lowercase(), upload, v.optString("nightscoutURL"), v.optString("readerToken"), v.optString("sessionToken"))
         } catch (e: IOException) {
             throw Failure("network")
         } finally {
@@ -93,6 +93,7 @@ object GlucoLuma {
             .putString("email", account.email)
             .putString("readerUrl", account.readerUrl)
             .putString("readerToken", account.readerToken)
+            .putString("session", account.session)
             .remove("skipped")
             .apply()
     }
