@@ -18,3 +18,12 @@ Abbott, Dexcom or any sensor manufacturer. It is not a medical device: keep the
 sensor manufacturer's official app and alarms for treatment decisions.
 
 The full license text is in LICENSE.txt.
+
+## Editions
+
+- **Site edition** (GitHub releases, our website): SIBIONICS GS1 support uses the vendor's algorithm
+  libraries copied on the user's own phone from an installed SIBIONICS or Juggluco app
+  (`SiLibs.kt`, `sibionics/start.cpp` fallback to `files/silibs`). No vendor library is stored in this
+  repository or distributed by us.
+- **Google Play edition** (planned): this copy step will be removed until SIBIONICS gives written
+  permission. Google Play does not allow downloading or loading executable code from outside Play.

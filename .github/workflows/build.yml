@@ -45,5 +45,6 @@ jobs:
         run: |
           APK=$(find Common/build/outputs/apk -name "*.apk" | head -1)
           cp "$APK" GlucoLuma-Sensor-test.apk
+          cp "$APK" GlucoLuma-Sensor-site.apk
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest GlucoLuma-Sensor-test.apk --title "GlucoLuma Sensor — test build" --notes "Test build from ${GITHUB_SHA::7}, based on Juggluco (GPL-3.0). Source code: this repository." --prerelease
+          gh release create latest GlucoLuma-Sensor-test.apk GlucoLuma-Sensor-site.apk --title "GlucoLuma Sensor — site edition" --notes "Site edition (not for Google Play) from ${GITHUB_SHA::7}, based on Juggluco (GPL-3.0). SIBIONICS GS1 can use the vendor libraries copied on the user's own phone from an installed SIBIONICS or Juggluco app; none are included here. Source code: this repository." --prerelease
