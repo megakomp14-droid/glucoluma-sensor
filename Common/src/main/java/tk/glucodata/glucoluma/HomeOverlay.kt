@@ -70,11 +70,26 @@ object HomeOverlay {
     fun onResume(a: MainActivity) {
         if (!GlucoLuma.done(a)) return
         SafeAlarms.applyDefaults(a)
+        if (syncSkin(a)) { a.recreate(); return }
         attach(a)
         if (engineOpen && stoppedAt > 0 && System.currentTimeMillis() - stoppedAt > AWAY_MS) engineOpen = false
         stoppedAt = 0L
         render(a)
         pendingAction?.let { pendingAction = null; handle(a, it) }
+    }
+
+    /** The engine's own windows follow the GlucoLuma light / dark choice. */
+    private fun syncSkin(a: MainActivity): Boolean {
+        tk.glucodata.glucoluma.ui.ThemePref.load(a)
+        val dark = when (tk.glucodata.glucoluma.ui.ThemePref.mode) {
+            "light" -> false
+            "dark" -> true
+            else -> (a.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+                android.content.res.Configuration.UI_MODE_NIGHT_YES
+        }
+        return runCatching {
+            Class.forName("tk.glucodata.GlucoLumaSkin").getMethod("sync", Boolean::class.javaPrimitiveType).invoke(null, dark) as Boolean
+        }.getOrDefault(false)
     }
 
     /** From MainActivity.onStop. */

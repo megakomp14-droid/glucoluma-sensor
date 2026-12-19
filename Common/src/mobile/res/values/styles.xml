@@ -1357,4 +1357,79 @@
     <item name="colorButtonDisabledBackground">#0D2E2C</item>
 </style>
 
+
+    <!-- GlucoLuma: the same colours as the GlucoLuma screens, for every remaining engine window. -->
+    <style name="AppTheme.GlucoLumaLight" parent="AppTheme.Base.Light">
+        <item name="android:windowBackground">#F2F5F5</item>
+        <item name="android:textColorPrimary">#0B1A17</item>
+        <item name="android:textColor">#0B1A17</item>
+        <item name="colorPrimary">#0B8A72</item>
+        <item name="colorAccent">#0B8A72</item>
+        <item name="android:colorAccent">#0B8A72</item>
+        <item name="colorControlActivated">#0B8A72</item>
+        <item name="android:colorControlActivated">#0B8A72</item>
+        <item name="colorControlNormal">#5F6F6B</item>
+        <item name="android:colorControlNormal">#5F6F6B</item>
+        <item name="colorButtonBackground">#0B8A72</item>
+        <item name="colorButtonText">#FFFFFF</item>
+        <item name="colorButtonNormal">#E8EFEE</item>
+        <item name="buttonCornerRadius">16dp</item>
+        <item name="colorControlHighlight">#330B8A72</item>
+        <item name="colorSpinnerDropdownText">#0B1A17</item>
+        <item name="colorDisabledText">#A4B0AD</item>
+        <item name="colorDisabledControl">#D6DFDD</item>
+        <item name="colorButtonDisabledBackground">#C6DED8</item>
+        <item name="colorDialogBorder">#0B8A72</item>
+        <item name="colorDialogBackground">#FFFFFF</item>
+        <item name="colorHelpBackground">#FFFFFF</item>
+        <item name="colorHelpBorder">#0B8A72</item>
+        <item name="alertDialogTheme">@style/GlucoLumaDialogLight</item>
+        <item name="android:alertDialogTheme">@style/GlucoLumaDialogLight</item>
+    </style>
+
+    <style name="AppTheme.GlucoLumaDark" parent="AppTheme.Base.Dark">
+        <item name="android:windowBackground">#0B1113</item>
+        <item name="android:textColorPrimary">#F2F7F6</item>
+        <item name="android:textColor">#F2F7F6</item>
+        <item name="colorPrimary">#141D20</item>
+        <item name="colorAccent">#3CCFAE</item>
+        <item name="android:colorAccent">#3CCFAE</item>
+        <item name="colorControlActivated">#3CCFAE</item>
+        <item name="android:colorControlActivated">#3CCFAE</item>
+        <item name="colorControlNormal">#9AABA7</item>
+        <item name="android:colorControlNormal">#9AABA7</item>
+        <item name="colorButtonBackground">#3CCFAE</item>
+        <item name="colorButtonText">#05261F</item>
+        <item name="colorButtonNormal">#1F292D</item>
+        <item name="buttonCornerRadius">16dp</item>
+        <item name="colorControlHighlight">#333CCFAE</item>
+        <item name="colorSpinnerDropdownText">#F2F7F6</item>
+        <item name="colorDisabledText">#4E5B58</item>
+        <item name="colorDisabledControl">#243033</item>
+        <item name="colorButtonDisabledBackground">#1C3A33</item>
+        <item name="colorDialogBorder">#3CCFAE</item>
+        <item name="colorDialogBackground">#141D20</item>
+        <item name="colorHelpBackground">#141D20</item>
+        <item name="colorHelpBorder">#3CCFAE</item>
+        <item name="alertDialogTheme">@style/GlucoLumaDialogDark</item>
+        <item name="android:alertDialogTheme">@style/GlucoLumaDialogDark</item>
+    </style>
+
+    <style name="GlucoLumaDialogLight" parent="MyLightAlertDialogTheme">
+        <item name="android:windowBackground">@drawable/gl_dialog_bg_light</item>
+        <item name="colorAccent">#0B8A72</item>
+        <item name="android:colorAccent">#0B8A72</item>
+        <item name="android:textColorPrimary">#0B1A17</item>
+        <item name="android:textColor">#0B1A17</item>
+        <item name="colorControlActivated">#0B8A72</item>
+    </style>
+
+    <style name="GlucoLumaDialogDark" parent="MyDarkAlertDialogTheme">
+        <item name="android:windowBackground">@drawable/gl_dialog_bg_dark</item>
+        <item name="colorAccent">#3CCFAE</item>
+        <item name="android:colorAccent">#3CCFAE</item>
+        <item name="android:textColorPrimary">#F2F7F6</item>
+        <item name="android:textColor">#F2F7F6</item>
+        <item name="colorControlActivated">#3CCFAE</item>
+    </style>
 </resources>

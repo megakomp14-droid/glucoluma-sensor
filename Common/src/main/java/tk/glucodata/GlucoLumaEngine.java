@@ -17,6 +17,42 @@ public final class GlucoLumaEngine {
         return activity.backinapp();
     }
 
+    /** Sensors on this phone: {name, details text, "1" when active}. */
+    public static String[][] sensors() {
+        try {
+            long[] ptrs = Natives.activeSensorPtrs();
+            if (ptrs == null) return new String[0][];
+            String[][] out = new String[ptrs.length][];
+            for (int i = 0; i < ptrs.length; i++) {
+                String name = Natives.namefromSensorptr(ptrs[i]);
+                String text = Natives.sensortextfromSensorptr(ptrs[i]);
+                out[i] = new String[]{name == null ? "?" : name, text == null ? "" : text, Natives.activeSensor(ptrs[i]) ? "1" : "0"};
+            }
+            return out;
+        } catch (Throwable e) {
+            Log.stack("GlucoLumaEngine", e);
+            return new String[0][];
+        }
+    }
+
+    /** Ends the sensor with this serial (same as the engine's "Finish sensor"). */
+    public static boolean finishSensor(String serial) {
+        try {
+            java.util.ArrayList<SuperGattCallback> gatts = SensorBluetooth.mygatts();
+            if (gatts == null) return false;
+            for (SuperGattCallback gat : gatts) {
+                if (serial.equals(gat.SerialNumber)) {
+                    gat.finishSensor();
+                    SensorBluetooth.sensorEnded(serial);
+                    return true;
+                }
+            }
+        } catch (Throwable e) {
+            Log.stack("GlucoLumaEngine", e);
+        }
+        return false;
+    }
+
     /** Number of engine panels currently stacked in the window. */
     public static int openPanels() {
         return MainActivity.onbacknr();

@@ -60,14 +60,14 @@ object SensorData {
      * xDrip-compatible server on 127.0.0.1 (switched on, phone-only, when it is off).
      * The free sensor app shows only this phone's own data — never the cloud's.
      */
-    fun localHistory(): List<Reading> {
+    fun localHistory(count: Int = 300): List<Reading> {
         runCatching {
             if (!Natives.getusexdripwebserver()) {
                 Natives.setXdripServerLocal(true)
                 Natives.setusexdripwebserver(true)
             }
         }
-        val conn = URL("http://127.0.0.1:17580/sgv.json?count=300").openConnection() as HttpURLConnection
+        val conn = URL("http://127.0.0.1:17580/sgv.json?count=$count").openConnection() as HttpURLConnection
         return try {
             conn.connectTimeout = 3_000
             conn.readTimeout = 5_000

@@ -141,6 +141,7 @@ class GlucoLumaSettingsActivity : ComponentActivity() {
                 }
                 Spacer(Modifier.height(6.dp))
                 PrimaryButton("▶ " + t("alarmTest")) { SafeAlarms.test(this@GlucoLumaSettingsActivity) }
+                TextLink("🎵 " + t("snd_title") + " →") { startActivity(android.content.Intent(this@GlucoLumaSettingsActivity, GlucoLumaSoundsActivity::class.java)) }
                 Toggle(t("alarmHigh"), highOn) { highOn = it; saveAlarms() }
                 if (highOn) Limit(t("above"), alarmHigh, if (mmol) 8.0f..20.0f else 144f..360f, mmol, c.high) { alarmHigh = it; saveAlarms() }
                 Toggle(t("alarmLoss"), lossOn) { lossOn = it; saveAlarms() }

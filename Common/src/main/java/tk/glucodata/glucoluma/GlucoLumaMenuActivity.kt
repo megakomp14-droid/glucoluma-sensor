@@ -102,6 +102,8 @@ class GlucoLumaMenuActivity : ComponentActivity() {
 
                 Section(t("m_sensor")) {
                     Item("📡", t("connectSensor"), t("connectSensorHint")) { back("sensor") }
+                    Item("🗂", t("s_title"), t("s_hint")) { startActivity(Intent(this@GlucoLumaMenuActivity, GlucoLumaSensorsActivity::class.java)) }
+                    Item("📊", t("st_title"), t("st_hint")) { startActivity(Intent(this@GlucoLumaMenuActivity, GlucoLumaStatsActivity::class.java)) }
                     Item("🧬", "SIBIONICS", t("m_siHint")) { startActivity(Intent(this@GlucoLumaMenuActivity, GlucoLumaSettingsActivity::class.java)) }
                 }
 
@@ -113,6 +115,7 @@ class GlucoLumaMenuActivity : ComponentActivity() {
 
                 Section(t("settings")) {
                     Item("⚙", t("settings"), t("settingsHint")) { startActivity(Intent(this@GlucoLumaMenuActivity, GlucoLumaSettingsActivity::class.java)) }
+                    Item("🔔", t("snd_title"), t("snd_hint")) { startActivity(Intent(this@GlucoLumaMenuActivity, GlucoLumaSoundsActivity::class.java)) }
                     Item("🔋", t("battery"), t("batteryHint")) {
                         runCatching { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
                     }

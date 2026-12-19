@@ -310,6 +310,12 @@ internal class HomeUi(private val activity: tk.glucodata.MainActivity) {
                     ActionRow(t("settings"), t("settingsHint")) {
                         activity.startActivity(Intent(activity, GlucoLumaSettingsActivity::class.java))
                     }
+                    ActionRow("📊 " + t("st_title"), t("st_hint")) {
+                        activity.startActivity(Intent(activity, GlucoLumaStatsActivity::class.java))
+                    }
+                    ActionRow("🗂 " + t("s_title"), t("s_hint")) {
+                        activity.startActivity(Intent(activity, GlucoLumaSensorsActivity::class.java))
+                    }
                     ActionRow(t("family"), t("familyHint")) { GlucoLuma.open(activity) }
                     ActionRow("⌚ " + t("w_title"), t("w_menuHint")) {
                         runCatching { activity.startActivity(Intent().setClassName(activity.packageName, "tk.glucodata.glucoluma.GlucoLumaWatchActivity")) }

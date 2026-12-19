@@ -90,9 +90,9 @@ object SafeAlarms {
     private var playing: Ringtone? = null
 
     /** Plays the low-glucose alarm sound for 5 seconds on the alarm volume. */
-    fun test(c: Context) {
+    fun test(c: Context, kind: Int = LOW) {
         stopTest()
-        val uri = runCatching { Natives.readring(LOW) }.getOrNull()?.takeIf { it.isNotBlank() }?.let { Uri.parse(it) }
+        val uri = runCatching { Natives.readring(kind) }.getOrNull()?.takeIf { it.isNotBlank() }?.let { Uri.parse(it) }
             ?: Uri.parse("android.resource://" + c.packageName + "/" + tk.glucodata.R.raw.siren)
         val r = RingtoneManager.getRingtone(c, uri) ?: return
         r.audioAttributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)

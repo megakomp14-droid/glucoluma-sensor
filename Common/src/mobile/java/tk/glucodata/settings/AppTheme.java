@@ -72,7 +72,10 @@ CANDY_PASTEL("Candy Pastel", R.style.AppTheme_CandyPastel, false),
     TRITANOPIA_SAFE("Tritanopia Safe", R.style.AppTheme_TritanopiaSafe, false),
     SENIOR_CONTRAST("Senior Contrast", R.style.AppTheme_SeniorContrast, false),
     ALARM_RESERVED("Alarm Reserved", R.style.AppTheme_AlarmReserved, true),
-    PERIPHERAL_SALIENCE("Peripheral Salience", R.style.AppTheme_PeripheralSalience, true);
+    PERIPHERAL_SALIENCE("Peripheral Salience", R.style.AppTheme_PeripheralSalience, true),
+    // GlucoLuma (appended last so stored theme numbers keep their meaning)
+    GLUCOLUMA_DARK("GlucoLuma Dark", R.style.AppTheme_GlucoLumaDark, true),
+    GLUCOLUMA_LIGHT("GlucoLuma Light", R.style.AppTheme_GlucoLumaLight, false);
 
     private final String displayName;
     private final int styleResId;
