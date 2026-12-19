@@ -32,7 +32,12 @@ public final class GlucoLumaEngine {
             for (int i = 0; i < ptrs.length; i++) {
                 String name = Natives.namefromSensorptr(ptrs[i]);
                 String text = Natives.sensortextfromSensorptr(ptrs[i]);
-                out[i] = new String[]{name == null ? "?" : name, text == null ? "" : text, Natives.activeSensor(ptrs[i]) ? "1" : "0"};
+                String plain = text == null ? "" : (android.os.Build.VERSION.SDK_INT >= 24
+                        ? android.text.Html.fromHtml(text, android.text.Html.FROM_HTML_MODE_COMPACT).toString()
+                        : android.text.Html.fromHtml(text).toString());
+                // The sensor name is already the card title.
+                if (name != null && plain.startsWith(name)) plain = plain.substring(name.length());
+                out[i] = new String[]{name == null ? "?" : name, plain.trim(), Natives.activeSensor(ptrs[i]) ? "1" : "0"};
             }
             return out;
         } catch (Throwable e) {
