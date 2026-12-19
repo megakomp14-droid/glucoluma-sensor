@@ -78,7 +78,13 @@ object HomeOverlay {
         // Without "Nearby devices" the sensor is never reached (0 Bluetooth packets).
         if (System.currentTimeMillis() - askedBt > 60_000L) {
             askedBt = System.currentTimeMillis()
-            GlucoLumaEngine.ensureBluetooth(a)
+            if (GlucoLumaEngine.ensureBluetooth(a)) {
+                // A sensor that is not on the Bluetooth list is never searched for.
+                runCatching {
+                    if (SensorData.hasSensor() && (!tk.glucodata.Natives.getusebluetooth() || tk.glucodata.SensorBluetooth.blueone == null))
+                        GlucoLumaEngine.restartBluetooth(a)
+                }
+            }
         }
         if (syncSkin(a)) { a.recreate(); return }
         attach(a)
@@ -117,6 +123,11 @@ object HomeOverlay {
             "sensor" -> ui?.connectOpen = true
             "expert" -> runCatching { a.startActivity(android.content.Intent(a, GlucoLumaExpertActivity::class.java)) }
             "expertOld" -> openPanel(a, "settings")
+            "btRestart" -> {
+                GlucoLumaEngine.restartBluetooth(a)
+                android.widget.Toast.makeText(a, "Bluetooth ↻", android.widget.Toast.LENGTH_SHORT).show()
+                a.startActivity(android.content.Intent(a, GlucoLumaSensorsActivity::class.java))
+            }
             "share" -> ui?.share()
             "exit" -> tk.glucodata.GlucoLumaExit.exit(a)
             else -> if (action.startsWith("panel:")) openPanel(a, action.removePrefix("panel:"))

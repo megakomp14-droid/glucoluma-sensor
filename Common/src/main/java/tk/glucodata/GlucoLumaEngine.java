@@ -83,6 +83,19 @@ public final class GlucoLumaEngine {
 
     private static String tm(java.text.SimpleDateFormat f, long t) { return t == 0L ? "—" : f.format(new java.util.Date(t)); }
 
+    /** Turns Bluetooth use on and rebuilds the list of sensors to connect to. */
+    public static void restartBluetooth(MainActivity act) {
+        try {
+            act.setbluetoothmain(true);
+            SensorBluetooth blue = SensorBluetooth.blueone;
+            if (blue == null) SensorBluetooth.start(true);
+            else blue.resetDevices();
+            SensorBluetooth.goscan();
+        } catch (Throwable e) {
+            Log.stack("GlucoLumaEngine", e);
+        }
+    }
+
     /** Plain-text Bluetooth state of every sensor, for support. */
     public static String bluetoothReport() {
         StringBuilder b = new StringBuilder();
@@ -91,6 +104,12 @@ public final class GlucoLumaEngine {
             SensorBluetooth blue = SensorBluetooth.blueone;
             android.bluetooth.BluetoothAdapter ad = android.bluetooth.BluetoothAdapter.getDefaultAdapter();
             b.append("Bluetooth: ").append(ad != null && ad.isEnabled() ? "ON" : "OFF");
+            b.append("\nUse Bluetooth (app): ").append(Natives.getusebluetooth() ? "yes" : "NO");
+            String[] act = Natives.activeSensors();
+            if (act != null) for (String n : act) {
+                long dp = n == null ? 0L : Natives.getdataptr(n);
+                b.append("\nActive: ").append(n).append(dp == 0L ? " (no data file!)" : " type=0x" + Integer.toHexString(Natives.getLibreVersion(dp)));
+            }
             if (blue == null) { b.append("\nBLE engine: not started"); return b.toString(); }
             b.append("\nSearch: ").append(blue.mScanning ? "running" : "stopped").append(", last ").append(tm(f, blue.scantime));
             java.util.ArrayList<SuperGattCallback> list = blue.gattcallbacks;

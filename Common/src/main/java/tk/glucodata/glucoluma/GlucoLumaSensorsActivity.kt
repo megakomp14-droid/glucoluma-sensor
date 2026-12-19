@@ -105,6 +105,9 @@ class GlucoLumaSensorsActivity : ComponentActivity() {
                     Text("🔧 " + t("s_diag"), fontSize = 16.sp, fontWeight = FontWeight.Black, color = c.text)
                     Text(report, fontSize = 12.sp, color = c.secondary, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
                         modifier = Modifier.padding(top = 6.dp))
+                    TextLink("🔄 " + t("s_btRestart")) {
+                        HomeOverlay.pendingAction = "btRestart"; finish()
+                    }
                     TextLink("📤 " + t("s_diagShare")) {
                         startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND)
                             .setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, "GlucoLuma Sensor\n" + report), t("s_diagShare")))
