@@ -4,6 +4,10 @@
  */
 package tk.glucodata.glucoluma
 
+import androidx.compose.animation.core.animateFloat
+
+import kotlinx.coroutines.launch
+
 import androidx.compose.foundation.layout.Box
 
 import androidx.compose.animation.togetherWith
@@ -107,6 +111,7 @@ internal class HomeUi(private val activity: tk.glucodata.MainActivity) {
         }
     }
 
+    @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
     @Composable
     private fun Home() {
         val c = LocalLuma.current
@@ -199,7 +204,27 @@ internal class HomeUi(private val activity: tk.glucodata.MainActivity) {
             forecastHint = t("in20"),
         )
 
+        val urgent = last != null && !stale && (zone == Zone.LOW || zone == Zone.VERY_LOW)
+        val scope = androidx.compose.runtime.rememberCoroutineScope()
+        var refreshing by remember { mutableStateOf(false) }
         OrbitBackground {
+            if (urgent) AlarmGlow(zoneColor, zone == Zone.VERY_LOW)
+            androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+                isRefreshing = refreshing,
+                onRefresh = {
+                    refreshing = true
+                    scope.launch {
+                        latest = SensorData.latest()
+                        now = System.currentTimeMillis()
+                        val h = withContext(Dispatchers.IO) { SensorData.localHistory() }
+                        if (h.isNotEmpty()) history = h
+                        hasSensor = SensorData.hasSensor()
+                        delay(400)
+                        refreshing = false
+                    }
+                },
+                modifier = Modifier.fillMaxSize(),
+            ) {
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding()
                     .padding(horizontal = 18.dp),
@@ -353,6 +378,25 @@ internal class HomeUi(private val activity: tk.glucodata.MainActivity) {
                 Spacer(Modifier.height(16.dp))
                 Text(t("disclaimer"), fontSize = 11.sp, color = c.secondary, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 14.dp))
             }
+            }
+        }
+    }
+
+    /** Low glucose: the whole screen breathes red so nobody can miss it. */
+    @Composable
+    private fun AlarmGlow(color: androidx.compose.ui.graphics.Color, urgent: Boolean) {
+        val pulse by androidx.compose.animation.core.rememberInfiniteTransition(label = "alarm").animateFloat(
+            0.15f, if (urgent) 0.55f else 0.38f,
+            androidx.compose.animation.core.infiniteRepeatable(
+                androidx.compose.animation.core.tween(if (urgent) 650 else 1300), androidx.compose.animation.core.RepeatMode.Reverse,
+            ), label = "a",
+        )
+        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+            drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(
+                listOf(color.copy(alpha = pulse), color.copy(alpha = pulse * 0.35f), androidx.compose.ui.graphics.Color.Transparent),
+                endY = size.height * 0.75f,
+            ))
+            drawRect(color.copy(alpha = pulse * 0.9f), style = androidx.compose.ui.graphics.drawscope.Stroke(width = 6.dp.toPx()))
         }
     }
 

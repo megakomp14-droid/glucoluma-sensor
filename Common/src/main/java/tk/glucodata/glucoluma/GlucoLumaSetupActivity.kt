@@ -115,7 +115,6 @@ class GlucoLumaSetupActivity : androidx.activity.ComponentActivity() {
                 SignInScreen(this, register,
                     onSignedIn = { account ->
                         GlucoLuma.apply(this, account)
-                        setContentView(scroll)
                         showDone()
                     },
                     onLater = { GlucoLuma.skip(this); finish() })
@@ -125,27 +124,30 @@ class GlucoLumaSetupActivity : androidx.activity.ComponentActivity() {
 
     // ---------- step 2: what to do next ----------
     private fun showDone() {
-        root.removeAllViews()
-        header()
-        val ok = card()
-        ok.addView(text("✓ " + t("connected"), 20f, mint, bold = true))
-        ok.addView(text(GlucoLuma.email(this) ?: "", 15f, ink).apply { setPadding(0, dp(4), 0, 0) })
-        ok.addView(text(t("connectedBody"), 14f, grey).apply { setPadding(0, dp(6), 0, 0) })
-        root.addView(ok)
-
-        root.addView(step("1", t("sensorTitle"), t("sensorBody"), null, null))
-        root.addView(step("2", t("batteryTitle"), t("batteryBody"), t("openSettings")) {
-            runCatching { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
-        })
-        root.addView(step("3", t("familyTitle"), t("familyBody"), t("share")) {
-            val msg = t("shareText").replace("{email}", GlucoLuma.email(this) ?: "")
-            startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, msg), t("share")))
-        })
-        root.addView(primary(t("start")) { finish() })
-        root.addView(link(t("disconnect"), red) { GlucoLuma.disconnect(this); showSignIn(register = false) }.apply { gravity = Gravity.CENTER_HORIZONTAL })
-        root.addView(link(t("source"), grey) {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/megakomp14-droid/glucoluma-sensor")))
-        }.apply { gravity = Gravity.CENTER_HORIZONTAL })
+        tk.glucodata.glucoluma.ui.ThemePref.load(this)
+        setContent {
+            tk.glucodata.glucoluma.ui.LumaTheme(dark = tk.glucodata.glucoluma.ui.ThemePref.dark()) {
+                DoneScreen(
+                    email = GlucoLuma.email(this) ?: "",
+                    title = t("connected"), body = t("connectedBody"),
+                    steps = listOf(
+                        DoneStep("📡", t("sensorTitle"), t("sensorBody"), null, null),
+                        DoneStep("🔋", t("batteryTitle"), t("batteryBody"), t("openSettings")) {
+                            runCatching { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+                        },
+                        DoneStep("👨‍👩‍👧", t("familyTitle"), t("familyBody"), t("share")) {
+                            val msg = t("shareText").replace("{email}", GlucoLuma.email(this) ?: "")
+                            startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, msg), t("share")))
+                        },
+                    ),
+                    startLabel = t("start"), onStart = { finish() },
+                    disconnectLabel = t("disconnect"), onDisconnect = { GlucoLuma.disconnect(this); showSignIn(register = false) },
+                    sourceLabel = t("source"), onSource = {
+                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/megakomp14-droid/glucoluma-sensor")))
+                    },
+                )
+            }
+        }
     }
 
     private fun step(n: String, title: String, body: String, action: String?, onClick: (() -> Unit)?): View {
