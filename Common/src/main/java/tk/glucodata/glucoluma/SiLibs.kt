@@ -19,7 +19,7 @@ object SiLibs {
     /** Apps that may contain the libraries, in order of preference. */
     val sources = listOf("tk.glucodata", "com.sisensing.sijoy")
 
-    private val wanted = Regex("^(libnative-[A-Za-z0-9_.-]+|libCALCULATION|libdata-handle-lib)\\.so$")
+    private val wanted = Regex("^(libnative-[A-Za-z0-9_.-]+|libCALCULATION|libdata-handle-lib|libc\\+\\+_shared)\\.so$")
 
     fun dir(c: Context) = File(c.filesDir, "silibs")
 

@@ -899,6 +899,8 @@ public static native String dexGetDeviceName(long dataptr);
 public static native boolean dexCandidate(long dataptr,String deviceName,String address);
 public static native void dexEndBackfill(long dataptr);
 public static native void EverSenseClear(long dataptr);
+/** GlucoLuma: errors from loading the SIBIONICS libraries copied to files/silibs. */
+public static native String siLibError();
 public static native void setdexcomPredict(boolean val);
 public static native boolean getdexcomPredict( );
 public static native boolean hasData();

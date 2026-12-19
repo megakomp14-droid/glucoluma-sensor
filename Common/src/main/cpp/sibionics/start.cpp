@@ -206,6 +206,9 @@ extern "C" JNIEXPORT void JNICALL   fromjava(EverSenseClear)(JNIEnv *env, jclass
     }
 extern std::string_view libdirname;
 #include "sibionics/json.hpp"
+#include <string>
+#include <unistd.h>
+static std::string glSiLibError;
 void *openlib(std::string_view libname) {
     int liblen=libdirname.size();
    if(liblen<=0) {
@@ -222,11 +225,39 @@ void *openlib(std::string_view libname) {
     // GlucoLuma Sensor: the APK ships no SIBIONICS libraries. They may have been
     // copied on this phone, from an app the user installed, into files/silibs.
     constexpr const char gldir[]=FILESDIR "/silibs";
+    // Their own dependencies (C++ runtime) are not on our library path: load them first by
+    // full path, so the dynamic linker reuses them by soname.
+    static bool deps=false;
+    if(!deps) {
+        deps=true;
+        for(const char *dep: {"/libc++_shared.so","/libCALCULATION.so"}) {
+            std::string own=std::string(libdirname)+dep;
+            if(access(own.c_str(),R_OK)==0) continue; // the app has its own copy
+            std::string dp=std::string(gldir)+dep;
+            if(access(dp.c_str(),R_OK)==0) {
+                if(!dlopen(dp.c_str(), RTLD_NOW|RTLD_GLOBAL)) {
+                    const char *e=dlerror();
+                    glSiLibError+=std::string("dep ")+dep+": "+(e?e:"?")+"\n";
+                    }
+                }
+            }
+        }
     char altpath[sizeof(gldir)+libnamelen];
     memcpy(altpath,gldir,sizeof(gldir)-1);
     memcpy(altpath+sizeof(gldir)-1,libname.data(),libnamelen);
     LOGGER("open %s\n",altpath);
-    return dlopen(altpath, RTLD_NOW);
+    void *h=dlopen(altpath, RTLD_NOW);
+    if(!h) {
+        const char *e=dlerror();
+        glSiLibError+=std::string(libname)+": "+(e?e:"?")+"\n";
+        if(glSiLibError.size()>4000) glSiLibError.erase(0,glSiLibError.size()-4000);
+        }
+    return h;
+    }
+
+/* GlucoLuma: why the SIBIONICS libraries could not be loaded (for the diagnostics screen). */
+extern "C" JNIEXPORT jstring JNICALL fromjava(siLibError)(JNIEnv *env, jclass cl) {
+    return env->NewStringUTF(glSiLibError.c_str());
     }
 
 

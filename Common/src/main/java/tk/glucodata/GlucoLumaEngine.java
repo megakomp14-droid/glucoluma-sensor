@@ -110,6 +110,15 @@ public final class GlucoLumaEngine {
                 long dp = n == null ? 0L : Natives.getdataptr(n);
                 b.append("\nActive: ").append(n).append(dp == 0L ? " (no data file!)" : " type=0x" + Integer.toHexString(Natives.getLibreVersion(dp)));
             }
+            try {
+                String e = Natives.siLibError();
+                if (e != null && !e.isEmpty()) b.append("\nSIBIONICS libs: ").append(e.trim());
+            } catch (Throwable ignored) {}
+            try {
+                java.io.File d = new java.io.File(Applic.app.getFilesDir(), "silibs");
+                String[] l = d.list();
+                b.append("\nCopied libs: ").append(l == null ? "none" : String.join(", ", l));
+            } catch (Throwable ignored) {}
             if (blue == null) { b.append("\nBLE engine: not started"); return b.toString(); }
             b.append("\nSearch: ").append(blue.mScanning ? "running" : "stopped").append(", last ").append(tm(f, blue.scantime));
             java.util.ArrayList<SuperGattCallback> list = blue.gattcallbacks;
