@@ -76,6 +76,34 @@ public final class GlucoLumaEngine {
         return false;
     }
 
+    private static String tm(java.text.SimpleDateFormat f, long t) { return t == 0L ? "—" : f.format(new java.util.Date(t)); }
+
+    /** Plain-text Bluetooth state of every sensor, for support. */
+    public static String bluetoothReport() {
+        StringBuilder b = new StringBuilder();
+        java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US);
+        try {
+            SensorBluetooth blue = SensorBluetooth.blueone;
+            android.bluetooth.BluetoothAdapter ad = android.bluetooth.BluetoothAdapter.getDefaultAdapter();
+            b.append("Bluetooth: ").append(ad != null && ad.isEnabled() ? "ON" : "OFF");
+            if (blue == null) { b.append("\nBLE engine: not started"); return b.toString(); }
+            b.append("\nSearch: ").append(blue.mScanning ? "running" : "stopped").append(", last ").append(tm(f, blue.scantime));
+            java.util.ArrayList<SuperGattCallback> list = blue.gattcallbacks;
+            b.append("\nSensors on Bluetooth: ").append(list.size());
+            for (SuperGattCallback g : list) {
+                b.append("\n\n• ").append(g.SerialNumber).append(" (").append(g.getClass().getSimpleName()).append(")");
+                b.append("\n  address: ").append(g.mActiveDeviceAddress == null ? "not found yet" : g.mActiveDeviceAddress);
+                b.append("\n  found: ").append(tm(f, g.foundtime));
+                b.append("\n  connected: ").append(tm(f, g.connectTime)).append(g.mBluetoothGatt != null ? " (gatt open)" : "");
+                b.append("\n  status: ").append(g.constatstatusstr == null || g.constatstatusstr.isEmpty() ? "—" : g.constatstatusstr);
+                b.append("\n  last value: ").append(tm(f, g.charcha[0])).append(", last failure: ").append(tm(f, g.charcha[1]));
+            }
+        } catch (Throwable e) {
+            b.append("\nerror: ").append(e);
+        }
+        return b.toString();
+    }
+
     /** The engine's main window when it exists (for actions that need it). */
     public static MainActivity main() { return MainActivity.thisone; }
 

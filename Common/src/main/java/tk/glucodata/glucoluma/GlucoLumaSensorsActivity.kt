@@ -97,6 +97,19 @@ class GlucoLumaSensorsActivity : ComponentActivity() {
                     }
                 }
                 PrimaryButton("➕ " + t("s_new")) { HomeOverlay.pendingAction = "sensor"; finish() }
+                var report by remember { mutableStateOf(GlucoLumaEngine.bluetoothReport()) }
+                androidx.compose.runtime.LaunchedEffect(Unit) {
+                    while (true) { kotlinx.coroutines.delay(3000); report = GlucoLumaEngine.bluetoothReport(); list = GlucoLumaEngine.sensors().toList() }
+                }
+                LumaCard {
+                    Text("🔧 " + t("s_diag"), fontSize = 16.sp, fontWeight = FontWeight.Black, color = c.text)
+                    Text(report, fontSize = 12.sp, color = c.secondary, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                        modifier = Modifier.padding(top = 6.dp))
+                    TextLink("📤 " + t("s_diagShare")) {
+                        startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND)
+                            .setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, "GlucoLuma Sensor\n" + report), t("s_diagShare")))
+                    }
+                }
                 Spacer(Modifier.height(24.dp))
             }
         }
