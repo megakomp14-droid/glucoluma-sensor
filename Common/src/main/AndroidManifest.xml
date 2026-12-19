@@ -58,6 +58,9 @@
 
     <queries> <intent> <action android:name="glucodata.Minute" /> </intent> </queries>
 
+    <!-- GlucoLuma companion mode: names of launchable apps (the sensor maker's app). -->
+    <queries> <intent> <action android:name="android.intent.action.MAIN" /> <category android:name="android.intent.category.LAUNCHER" /> </intent> </queries>
+
     <uses-permission-sdk-23 android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
 
@@ -93,6 +96,19 @@
             -->
         <activity
             android:name=".glucoluma.GlucoLumaWatchActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+        <service
+            android:name=".glucoluma.companion.CompanionListener"
+            android:exported="true"
+            android:label="GlucoLuma"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+        <activity
+            android:name=".glucoluma.GlucoLumaCompanionActivity"
             android:exported="false"
             android:theme="@android:style/Theme.Material.Light.NoActionBar" />
         <activity

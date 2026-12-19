@@ -53,7 +53,8 @@ object SensorData {
     fun sensorName(): String? = runCatching { Natives.activeSensors()?.firstOrNull() }.getOrNull()
 
     /** True when a sensor is connected to the engine on this phone. */
-    fun hasSensor(): Boolean = runCatching { !Natives.activeSensors().isNullOrEmpty() }.getOrDefault(false)
+    fun hasSensor(): Boolean = runCatching { !Natives.activeSensors().isNullOrEmpty() }.getOrDefault(false) ||
+        tk.glucodata.glucoluma.companion.Companion.history(System.currentTimeMillis() - 30 * 60_000L).isNotEmpty()
 
     /**
      * Blocking: the last ~24 hours stored by the engine on this phone, read from its own
@@ -72,13 +73,27 @@ object SensorData {
             conn.connectTimeout = 3_000
             conn.readTimeout = 5_000
             conn.setRequestProperty("Accept", "application/json")
-            if (conn.responseCode !in 200..299) return emptyList()
-            Reading.decodeArray(conn.inputStream.bufferedReader().use { it.readText() }).sortedBy { it.time }
+            if (conn.responseCode !in 200..299) return withCompanion(emptyList(), count)
+            withCompanion(Reading.decodeArray(conn.inputStream.bufferedReader().use { it.readText() }).sortedBy { it.time }, count)
         } catch (e: Exception) {
-            emptyList()
+            withCompanion(emptyList(), count)
         } finally {
             conn.disconnect()
         }
+    }
+
+    /** Adds companion-mode readings (from the sensor maker's app) where the engine has none. */
+    private fun withCompanion(engine: List<Reading>, count: Int): List<Reading> {
+        val since = System.currentTimeMillis() - count * 5L * 60_000L
+        val comp = tk.glucodata.glucoluma.companion.Companion.history(since)
+        if (comp.isEmpty()) return engine
+        val times = engine.map { it.time }.sorted()
+        fun near(t: Long): Boolean {
+            var lo = 0; var hi = times.size - 1
+            while (lo <= hi) { val m = (lo + hi) / 2; val d = times[m] - t; if (kotlin.math.abs(d) < 150_000) return true; if (d < 0) lo = m + 1 else hi = m - 1 }
+            return false
+        }
+        return (engine + comp.filter { !near(it.time) }).sortedBy { it.time }
     }
 
     /** Blocking: the newest value that reached the cloud (only to check that uploads arrive). */

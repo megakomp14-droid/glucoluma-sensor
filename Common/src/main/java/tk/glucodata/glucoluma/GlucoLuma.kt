@@ -91,6 +91,7 @@ object GlucoLuma {
         Natives.wakeuploader()
         prefs(c).edit()
             .putString("email", account.email)
+            .putString("uploadUrl", account.uploadUrl)
             .putString("readerUrl", account.readerUrl)
             .putString("readerToken", account.readerToken)
             .putString("session", account.session)

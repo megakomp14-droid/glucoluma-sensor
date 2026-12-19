@@ -116,6 +116,9 @@ fun BoxScope.ConnectPanel(activity: MainActivity, onClose: () -> Unit) {
             }
         }
 
+        TextLink("🔗 " + t("cp_connect"), modifier = Modifier.align(Alignment.CenterHorizontally)) {
+            onClose(); activity.startActivity(Intent(activity, GlucoLumaCompanionActivity::class.java))
+        }
         Text(t("connWait"), fontSize = 13.sp, color = c.secondary, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp))
         TextLink(t("connOther"), modifier = Modifier.align(Alignment.CenterHorizontally), color = c.secondary) {
             onClose(); HomeOverlay.openEngine(activity, "sensor")
