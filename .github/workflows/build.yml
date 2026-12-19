@@ -17,13 +17,13 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      - uses: android-actions/setup-android@v3
       - name: Install NDK and CMake used by the project
         run: |
-          yes | sdkmanager --licenses > /dev/null
-          sdkmanager "platforms;android-36" "ndk;30.0.16248370" "cmake;4.1.2"
-          echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
-          echo "cmake.dir=$ANDROID_SDK_ROOT/cmake/4.1.2" >> local.properties
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "platforms;android-36" "ndk;30.0.16248370" "cmake;4.1.2"
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          echo "cmake.dir=$ANDROID_HOME/cmake/4.1.2" >> local.properties
       - uses: gradle/actions/setup-gradle@v4
       - name: Build phone APK (Libre 2/3, Dexcom, without SIBIONICS libraries)
         run: |
