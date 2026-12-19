@@ -86,11 +86,14 @@ public final class GlucoLumaEngine {
     /** Turns Bluetooth use on and rebuilds the list of sensors to connect to. */
     public static void restartBluetooth(MainActivity act) {
         try {
-            act.setbluetoothmain(true);
+            if (!Natives.getusebluetooth()) act.setbluetoothmain(true);
             SensorBluetooth blue = SensorBluetooth.blueone;
-            if (blue == null) SensorBluetooth.start(true);
-            else blue.resetDevices();
-            SensorBluetooth.goscan();
+            if (blue == null) { SensorBluetooth.start(true); return; }
+            // Only rebuild the list when a sensor is missing from it; never tear down a working connection.
+            String[] act2 = Natives.activeSensors();
+            int want = act2 == null ? 0 : act2.length;
+            if (blue.gattcallbacks.size() < want) SensorBluetooth.updateDevices();
+            else SensorBluetooth.goscan();
         } catch (Throwable e) {
             Log.stack("GlucoLumaEngine", e);
         }

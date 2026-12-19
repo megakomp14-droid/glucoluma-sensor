@@ -124,9 +124,8 @@ object HomeOverlay {
             "expert" -> runCatching { a.startActivity(android.content.Intent(a, GlucoLumaExpertActivity::class.java)) }
             "expertOld" -> openPanel(a, "settings")
             "btRestart" -> {
-                GlucoLumaEngine.restartBluetooth(a)
-                android.widget.Toast.makeText(a, "Bluetooth ↻", android.widget.Toast.LENGTH_SHORT).show()
-                a.startActivity(android.content.Intent(a, GlucoLumaSensorsActivity::class.java))
+                runCatching { GlucoLumaEngine.restartBluetooth(a) }
+                runCatching { android.widget.Toast.makeText(a, "Bluetooth ↻", android.widget.Toast.LENGTH_SHORT).show() }
             }
             "share" -> ui?.share()
             "exit" -> tk.glucodata.GlucoLumaExit.exit(a)
