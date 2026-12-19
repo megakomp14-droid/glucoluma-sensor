@@ -1,0 +1,238 @@
+/*
+ * GlucoLuma Sensor — based on Juggluco by Jaap Korthals Altes.
+ * Copyright (C) 2026 CWLL «SC.MEGAKOMP». GPL-3.0-or-later.
+ */
+package tk.glucodata.glucoluma
+
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import android.provider.Settings
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import tk.glucodata.glucoluma.ui.Analysis
+import tk.glucodata.glucoluma.ui.Caption
+import tk.glucodata.glucoluma.ui.GlucoseChart
+import tk.glucodata.glucoluma.ui.LocalLuma
+import tk.glucodata.glucoluma.ui.LumaCard
+import tk.glucodata.glucoluma.ui.LumaTheme
+import tk.glucodata.glucoluma.ui.OrbitBackground
+import tk.glucodata.glucoluma.ui.OrbitRing
+import tk.glucodata.glucoluma.ui.Pill
+import tk.glucodata.glucoluma.ui.PrimaryButton
+import tk.glucodata.glucoluma.ui.Reading
+import tk.glucodata.glucoluma.ui.RingModel
+import tk.glucodata.glucoluma.ui.Segments
+import tk.glucodata.glucoluma.ui.TextLink
+import tk.glucodata.glucoluma.ui.Thresholds
+import tk.glucodata.glucoluma.ui.Zone
+
+/**
+ * The GlucoLuma home screen shown on top of the Juggluco engine.
+ * "Advanced mode" closes it and returns to the full Juggluco screen underneath.
+ */
+class GlucoLumaHomeActivity : ComponentActivity() {
+    companion object {
+        private const val PREFS = "glucoluma"
+
+        fun isEnabled(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("home", true)
+        fun setEnabled(c: Context, on: Boolean) {
+            c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("home", on).apply()
+        }
+
+        @JvmStatic
+        fun maybeShow(activity: Activity) {
+            if (isEnabled(activity)) activity.startActivity(Intent(activity, GlucoLumaHomeActivity::class.java))
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            LumaTheme(dark = isSystemInDarkTheme()) { Home() }
+        }
+    }
+
+    @Composable
+    private fun Home() {
+        val c = LocalLuma.current
+        val lang = GlucoLuma.language()
+        fun t(k: String) = Texts.get(lang, k)
+        val unit = remember { SensorData.unit() }
+        val thresholds = Thresholds()
+
+        var history by remember { mutableStateOf<List<Reading>>(emptyList()) }
+        var latest by remember { mutableStateOf<Reading?>(null) }
+        var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+        var mode by remember { mutableIntStateOf(0) }
+        var hours by remember { mutableIntStateOf(6) }
+
+        LaunchedEffect(Unit) {
+            while (true) {
+                latest = SensorData.latest()
+                now = System.currentTimeMillis()
+                delay(15_000)
+            }
+        }
+        LaunchedEffect(Unit) {
+            while (true) {
+                if (GlucoLuma.isConfigured(this@GlucoLumaHomeActivity)) {
+                    val h = withContext(Dispatchers.IO) { SensorData.history(this@GlucoLumaHomeActivity) }
+                    if (h.isNotEmpty()) history = h
+                }
+                delay(60_000)
+            }
+        }
+
+        val readings = SensorData.merge(history, latest)
+        val last = readings.lastOrNull()
+        val stale = Analysis.isStale(last, now)
+        val zone = last?.let { thresholds.zone(it.mgdl) } ?: Zone.IN_RANGE
+        val zoneColor = if (last == null || stale) c.secondary else c.zone(zone)
+        val day = readings.filter { now - it.time <= 24 * 3_600_000L }
+        val stats = Analysis.stats(day, thresholds)
+        val delta = Analysis.delta15(readings)
+        val forecast = Analysis.forecast20(readings)
+        val minutes = last?.let { ((now - it.time) / 60_000L).toInt() }
+        val fraction = { v: Double -> ((v - 40) / 260).toFloat().coerceIn(0.03f, 1f) }
+        val zoneKey = when (zone) {
+            Zone.VERY_LOW -> "zoneVeryLow"; Zone.LOW -> "zoneLow"; Zone.IN_RANGE -> "zoneIn"
+            Zone.HIGH -> "zoneHigh"; Zone.VERY_HIGH -> "zoneVeryHigh"
+        }
+
+        val model = RingModel(
+            value = last?.let { unit.format(it.mgdl) } ?: "—",
+            unit = t(if (unit.key == "mmol") "mmol" else "mgdl"),
+            zoneLabel = when { last == null -> t("waiting"); stale -> t("stale"); else -> t(zoneKey) },
+            zoneColor = zoneColor,
+            arcEnd = if (zone == Zone.IN_RANGE) c.blue else zoneColor,
+            fraction = last?.let { fraction(it.mgdl) } ?: 0f,
+            arrow = if (stale) "" else last?.arrow ?: "",
+            arrowDegrees = last?.arrowDegrees ?: 0f,
+            subtitle = when {
+                minutes == null -> t("waitingHint")
+                minutes < 1 -> t("justNow")
+                else -> t("minAgo").replace("{n}", minutes.toString())
+            } + (if (delta != null && !stale) " · " + unit.formatDelta(delta) else ""),
+            tirIn = stats?.inRange?.toFloat() ?: 0f,
+            tirLow = stats?.low?.toFloat() ?: 0f,
+            tirHigh = stats?.high?.toFloat() ?: 0f,
+            tirTitle = t("tir"), tirPeriod = t("for24"),
+            forecastTitle = t("forecast"),
+            forecastValue = forecast?.let { unit.format(it) } ?: "—",
+            forecastFraction = forecast?.let { fraction(it) } ?: 0f,
+            forecastHint = t("in20"),
+        )
+
+        OrbitBackground {
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding()
+                    .padding(horizontal = 18.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("GlucoLuma Sensor", fontSize = 22.sp, fontWeight = FontWeight.Black, color = c.text)
+                        Text(SensorData.sensorName()?.let { t("sensor") + " " + it } ?: t("noSensor"), fontSize = 13.sp, color = c.secondary)
+                    }
+                    val email = GlucoLuma.email(this@GlucoLumaHomeActivity)
+                    if (email != null) Pill("☁ " + t("cloudOn"), c.target) else Pill(t("cloudOff"), c.secondary)
+                }
+                Spacer(Modifier.height(18.dp))
+                OrbitRing(model, mode, onTap = { mode = (mode + 1) % 3 })
+                Text(t("tapRing"), fontSize = 12.sp, color = c.secondary, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
+
+                Spacer(Modifier.height(16.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Mini(t("delta15"), delta?.let { unit.formatDelta(it) } ?: "—", Modifier.weight(1f))
+                    Mini(t("average"), stats?.let { unit.format(it.average) } ?: "—", Modifier.weight(1f))
+                    Mini(t("tir"), stats?.let { "${(it.inRange * 100).toInt()}%" } ?: "—", Modifier.weight(1f))
+                }
+
+                Spacer(Modifier.height(14.dp))
+                LumaCard {
+                    Caption(t("chart"), c.accent)
+                    Spacer(Modifier.height(10.dp))
+                    Segments(listOf(3, 6, 12, 24).map { it.toString() to "$it ${t("h")}" }, hours.toString()) { hours = it.toInt() }
+                    Spacer(Modifier.height(12.dp))
+                    GlucoseChart(readings, hours, thresholds, unit, now)
+                    if (!GlucoLuma.isConfigured(this@GlucoLumaHomeActivity)) {
+                        Text(t("historyNeedsCloud"), fontSize = 12.sp, color = c.secondary, modifier = Modifier.padding(top = 8.dp))
+                    }
+                }
+
+                Spacer(Modifier.height(14.dp))
+                LumaCard {
+                    Caption(t("actions"), c.accent)
+                    Spacer(Modifier.height(6.dp))
+                    ActionRow(t("connectSensor"), t("connectSensorHint")) { advanced() }
+                    ActionRow(t("family"), t("familyHint")) { GlucoLuma.open(this@GlucoLumaHomeActivity) }
+                    ActionRow(t("battery"), t("batteryHint")) {
+                        runCatching { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+                PrimaryButton(t("advanced")) { advanced() }
+                TextLink(t("alwaysAdvanced"), color = c.secondary) {
+                    setEnabled(this@GlucoLumaHomeActivity, false); advanced()
+                }
+                Text(t("disclaimer"), fontSize = 11.sp, color = c.secondary, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 14.dp))
+            }
+        }
+    }
+
+    /** Back to the full Juggluco screen: sensor scanning, alarms and every setting live there. */
+    private fun advanced() = finish()
+
+    @Composable
+    private fun Mini(title: String, value: String, modifier: Modifier) {
+        val c = LocalLuma.current
+        LumaCard(modifier, padding = 12) {
+            Text(title.uppercase(), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = c.secondary, maxLines = 1)
+            Spacer(Modifier.height(2.dp))
+            Text(value, fontSize = 19.sp, fontWeight = FontWeight.Black, color = c.text, maxLines = 1)
+        }
+    }
+
+    @Composable
+    private fun ActionRow(title: String, hint: String, onClick: () -> Unit) {
+        val c = LocalLuma.current
+        Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 10.dp)) {
+            Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = c.text)
+            Text(hint, fontSize = 13.sp, color = c.secondary)
+        }
+    }
+}

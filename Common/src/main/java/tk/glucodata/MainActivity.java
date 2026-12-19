@@ -786,7 +786,10 @@ if(!isWearable) {
          return;
       startall();
       Natives.onCreate();
-      if(!isWearable) tk.glucodata.glucoluma.GlucoLuma.maybeStartSetup(this);
+      if(!isWearable) {
+          tk.glucodata.glucoluma.GlucoLumaHomeActivity.maybeShow(this);
+          tk.glucodata.glucoluma.GlucoLuma.maybeStartSetup(this);
+          }
      if(!isWearable&&Menus.on)
            Menus.show(this);
 

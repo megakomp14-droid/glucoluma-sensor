@@ -1,5 +1,6 @@
 plugins {
     id 'com.android.application'
+    id 'org.jetbrains.kotlin.plugin.compose'
 //    id 'org.jetbrains.kotlin.android'
 //    id "io.freefair.lombok" version "8.0.0-rc2"
 }
@@ -88,6 +89,7 @@ android {
         buildConfig = true
         aidl = true
         viewBinding = true
+        compose = true
     }
     externalNativeBuild {
         cmake {
@@ -674,6 +676,12 @@ configurations.all {
 }
 */
 dependencies {
+    // GlucoLuma home screen (Jetpack Compose)
+    implementation platform('androidx.compose:compose-bom:2024.12.01')
+    implementation 'androidx.compose.ui:ui'
+    implementation 'androidx.compose.foundation:foundation'
+    implementation 'androidx.compose.material3:material3'
+    implementation 'androidx.activity:activity-compose:1.9.3'
   coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
 
     implementation 'androidx.recyclerview:recyclerview:1.4.0'

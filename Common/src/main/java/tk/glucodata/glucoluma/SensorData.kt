@@ -1,0 +1,76 @@
+/*
+ * GlucoLuma Sensor — based on Juggluco by Jaap Korthals Altes.
+ * Copyright (C) 2026 CWLL «SC.MEGAKOMP». GPL-3.0-or-later.
+ */
+package tk.glucodata.glucoluma
+
+import android.content.Context
+import tk.glucodata.Natives
+import tk.glucodata.glucoluma.ui.GlucoseUnit
+import tk.glucodata.glucoluma.ui.Reading
+import java.net.HttpURLConnection
+import java.net.URL
+
+/**
+ * Glucose for the GlucoLuma home screen.
+ * The newest value comes straight from the Juggluco engine (works offline);
+ * the 24-hour history comes from the user's GlucoLuma cloud when signed in.
+ */
+object SensorData {
+    /** Unit chosen in the engine: 1 is mmol/L, 2 is mg/dL. */
+    fun unit(): GlucoseUnit = runCatching { if (Natives.getunit() == 2) GlucoseUnit.MGDL else GlucoseUnit.MMOL }
+        .getOrDefault(GlucoseUnit.MMOL)
+
+    /** Latest reading from the sensor engine, converted to mg/dL. */
+    fun latest(): Reading? {
+        val g = runCatching { Natives.lastglucose() }.getOrNull() ?: return null
+        val shown = g.value?.trim()?.replace(',', '.')?.toDoubleOrNull() ?: return null
+        val mgdl = if (unit() == GlucoseUnit.MMOL || shown < 35) shown * 18.0182 else shown
+        if (mgdl < 20 || mgdl > 600) return null
+        val rate = g.rate
+        val direction = when {
+            rate.isNaN() -> ""
+            rate >= 3 -> "DoubleUp"
+            rate >= 2 -> "SingleUp"
+            rate >= 1 -> "FortyFiveUp"
+            rate <= -3 -> "DoubleDown"
+            rate <= -2 -> "SingleDown"
+            rate <= -1 -> "FortyFiveDown"
+            else -> "Flat"
+        }
+        return Reading("local-${g.time}", g.time * 1000L, mgdl, direction)
+    }
+
+    fun sensorName(): String? = runCatching { Natives.activeSensors()?.firstOrNull() }.getOrNull()
+
+    /** Blocking download of the last 24 hours from the GlucoLuma cloud. */
+    fun history(c: Context): List<Reading> {
+        val p = c.getSharedPreferences("glucoluma", Context.MODE_PRIVATE)
+        val base = p.getString("readerUrl", null) ?: return emptyList()
+        val token = p.getString("readerToken", null) ?: return emptyList()
+        if (!base.startsWith("https://")) return emptyList()
+        val conn = URL("$base/api/v1/entries/sgv.json?count=300").openConnection() as HttpURLConnection
+        return try {
+            conn.connectTimeout = 15_000
+            conn.readTimeout = 15_000
+            conn.setRequestProperty("Authorization", "Bearer $token")
+            conn.setRequestProperty("Accept", "application/json")
+            if (conn.responseCode !in 200..299) return emptyList()
+            val text = conn.inputStream.bufferedReader().use { it.readText() }
+            Reading.decodeArray(text)
+        } catch (e: Exception) {
+            emptyList()
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    /** History plus the engine's newest value, sorted and without duplicates. */
+    fun merge(history: List<Reading>, latest: Reading?): List<Reading> {
+        if (latest == null) return history
+        val last = history.lastOrNull()
+        if (last != null && kotlin.math.abs(last.time - latest.time) < 90_000L) return history
+        return (history + latest).sortedBy { it.time }
+    }
+
+}
