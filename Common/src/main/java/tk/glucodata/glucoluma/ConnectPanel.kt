@@ -99,7 +99,40 @@ fun BoxScope.ConnectPanel(activity: MainActivity, onClose: () -> Unit) {
             }
         }
 
-        // 2. Dexcom, SIBIONICS and others: the code on the box.
+        // 2. SIBIONICS: everything in one place.
+        LumaCard(Modifier.padding(bottom = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("🟣", fontSize = 30.sp, modifier = Modifier.width(64.dp), textAlign = TextAlign.Center)
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("SIBIONICS", fontSize = 19.sp, fontWeight = FontWeight.Black, color = c.text)
+                    Text(t("si_pick"), fontSize = 14.sp, color = c.secondary)
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            Text("GS1 / " + t("si_new"), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = c.text)
+            Text(t("si_gs1Body"), fontSize = 13.sp, color = c.secondary)
+            val libsReady = remember { SiLibs.installed(activity).isNotEmpty() }
+            if (!libsReady && tk.glucodata.BuildConfig.SiBionics == 1) {
+                TextLink("⚠ " + t("si_libs"), color = c.high) {
+                    onClose(); activity.startActivity(Intent(activity, GlucoLumaSettingsActivity::class.java))
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            PrimaryButton("📷 " + t("si_scan")) {
+                onClose()
+                if (!GlucoLumaEngine.scanCode(activity)) HomeOverlay.openEngine(activity, "sensor")
+            }
+            Spacer(Modifier.height(12.dp))
+            Text("GS3", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = c.text)
+            Text(t("si_gs3Body"), fontSize = 13.sp, color = c.secondary)
+            Spacer(Modifier.height(8.dp))
+            TextLink("🔗 " + t("si_app"), color = c.secondary) {
+                onClose(); activity.startActivity(Intent(activity, GlucoLumaCompanionActivity::class.java))
+            }
+        }
+
+        // 3. Dexcom and others: the code on the box.
         LumaCard(Modifier.padding(bottom = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("📷", fontSize = 34.sp, modifier = Modifier.width(64.dp), textAlign = TextAlign.Center)
