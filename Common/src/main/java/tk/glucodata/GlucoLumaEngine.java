@@ -59,6 +59,23 @@ public final class GlucoLumaEngine {
         return false;
     }
 
+    /**
+     * Bluetooth ("Nearby devices") permission is needed to read a sensor. Asks with the system dialog,
+     * which shows above the GlucoLuma screen; the engine continues by itself once it is granted.
+     * Returns true when the permission is already there.
+     */
+    public static boolean ensureBluetooth(MainActivity act) {
+        try {
+            if (android.os.Build.VERSION.SDK_INT < 23) return true;
+            String[] noperm = Applic.refreshBluetoothPermissions(act);
+            if (noperm == null || noperm.length == 0) return true;
+            act.requestPermissions(noperm, MainActivity.BLUETOOTH_PERMISSION_REQUEST_CODE);
+        } catch (Throwable e) {
+            Log.stack("GlucoLumaEngine", e);
+        }
+        return false;
+    }
+
     /** The engine's main window when it exists (for actions that need it). */
     public static MainActivity main() { return MainActivity.thisone; }
 

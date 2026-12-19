@@ -36,6 +36,7 @@ object HomeOverlay {
     /** A single engine panel opened from the new Expert screen: back to that screen when it closes. */
     private var panelMode = false
     private var stoppedAt = 0L
+    private var askedBt = 0L
 
     private fun attach(a: MainActivity) {
         val root = a.findViewById<ViewGroup>(android.R.id.content) ?: return
@@ -74,6 +75,11 @@ object HomeOverlay {
     fun onResume(a: MainActivity) {
         if (!GlucoLuma.done(a)) return
         SafeAlarms.applyDefaults(a)
+        // Without "Nearby devices" the sensor is never reached (0 Bluetooth packets).
+        if (System.currentTimeMillis() - askedBt > 60_000L) {
+            askedBt = System.currentTimeMillis()
+            GlucoLumaEngine.ensureBluetooth(a)
+        }
         if (syncSkin(a)) { a.recreate(); return }
         attach(a)
         if (engineOpen && stoppedAt > 0 && System.currentTimeMillis() - stoppedAt > AWAY_MS) engineOpen = false
