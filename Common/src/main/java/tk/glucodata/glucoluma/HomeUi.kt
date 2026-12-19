@@ -15,6 +15,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -79,9 +80,9 @@ internal class HomeUi(private val activity: tk.glucodata.MainActivity) {
         }
     }
 
-    fun view(): ComposeView = ComposeView(activity).apply {
+    fun view(): ComposeView = ComposeView(activity.also { tk.glucodata.glucoluma.ui.ThemePref.load(it) }).apply {
         setContent {
-            LumaTheme(dark = isSystemInDarkTheme()) {
+            LumaTheme(dark = tk.glucodata.glucoluma.ui.ThemePref.dark()) {
                 androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
                     Home()
                     if (connectOpen) ConnectPanel(activity) { connectOpen = false }
@@ -187,7 +188,13 @@ internal class HomeUi(private val activity: tk.glucodata.MainActivity) {
             ) {
                 Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("GlucoLuma Sensor", fontSize = 22.sp, fontWeight = FontWeight.Black, color = c.text)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            androidx.compose.foundation.Image(
+                                androidx.compose.ui.res.painterResource(tk.glucodata.R.drawable.glucoluma_logo), contentDescription = null,
+                                modifier = Modifier.padding(end = 8.dp).size(34.dp),
+                            )
+                            Text("GlucoLuma", fontSize = 22.sp, fontWeight = FontWeight.Black, color = c.text)
+                        }
                         Text(SensorData.sensorName()?.let { t("sensor") + " " + it } ?: t("noSensor"), fontSize = 13.sp, color = c.secondary)
                     }
                     val email = GlucoLuma.email(activity)

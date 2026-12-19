@@ -62,7 +62,8 @@ import kotlin.math.roundToInt
 class GlucoLumaSettingsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { LumaTheme(dark = isSystemInDarkTheme()) { Screen() } }
+        tk.glucodata.glucoluma.ui.ThemePref.load(this)
+        setContent { LumaTheme(dark = tk.glucodata.glucoluma.ui.ThemePref.dark()) { Screen() } }
     }
 
     @Composable
@@ -158,6 +159,15 @@ class GlucoLumaSettingsActivity : ComponentActivity() {
                 if (siLibs.isNotEmpty()) TextLink(t("siRemove"), color = c.low) {
                     SiLibs.remove(this@GlucoLumaSettingsActivity); siLibs = emptyList(); siMessage = null
                 }
+            }
+
+            LumaCard {
+                Caption(t("theme"), c.accent)
+                Spacer(Modifier.height(8.dp))
+                tk.glucodata.glucoluma.ui.Segments(
+                    listOf("auto" to t("themeAuto"), "light" to "☀ " + t("themeLight"), "dark" to "🌙 " + t("themeDark")),
+                    tk.glucodata.glucoluma.ui.ThemePref.mode,
+                ) { tk.glucodata.glucoluma.ui.ThemePref.set(this@GlucoLumaSettingsActivity, it) }
             }
 
             LumaCard {

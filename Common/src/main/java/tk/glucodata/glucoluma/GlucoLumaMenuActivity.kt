@@ -67,7 +67,8 @@ class GlucoLumaMenuActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { LumaTheme(dark = isSystemInDarkTheme()) { Menu() } }
+        tk.glucodata.glucoluma.ui.ThemePref.load(this)
+        setContent { LumaTheme(dark = tk.glucodata.glucoluma.ui.ThemePref.dark()) { Menu() } }
     }
 
     @Composable
