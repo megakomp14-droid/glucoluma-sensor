@@ -91,6 +91,10 @@
             android:foregroundServiceType="connectedDevice" />
             -->
         <activity
+            android:name=".glucoluma.GlucoLumaWatchActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+        <activity
             android:name=".glucoluma.GlucoLumaMenuActivity"
             android:exported="false"
             android:theme="@android:style/Theme.Material.Light.NoActionBar" />

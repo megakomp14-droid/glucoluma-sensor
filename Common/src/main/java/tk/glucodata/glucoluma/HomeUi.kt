@@ -297,6 +297,9 @@ internal class HomeUi(private val activity: tk.glucodata.MainActivity) {
                         activity.startActivity(Intent(activity, GlucoLumaSettingsActivity::class.java))
                     }
                     ActionRow(t("family"), t("familyHint")) { GlucoLuma.open(activity) }
+                    ActionRow("⌚ " + t("w_title"), t("w_menuHint")) {
+                        runCatching { activity.startActivity(Intent().setClassName(activity.packageName, "tk.glucodata.glucoluma.GlucoLumaWatchActivity")) }
+                    }
                     ActionRow(t("battery"), t("batteryHint")) {
                         runCatching { activity.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
                     }

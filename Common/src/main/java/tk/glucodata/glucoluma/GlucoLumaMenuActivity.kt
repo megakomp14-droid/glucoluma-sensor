@@ -105,6 +105,12 @@ class GlucoLumaMenuActivity : ComponentActivity() {
                     Item("🧬", "SIBIONICS", t("m_siHint")) { startActivity(Intent(this@GlucoLumaMenuActivity, GlucoLumaSettingsActivity::class.java)) }
                 }
 
+                Section(t("w_title")) {
+                    Item("⌚", t("w_title"), t("w_menuHint")) {
+                        runCatching { startActivity(Intent().setClassName(packageName, "tk.glucodata.glucoluma.GlucoLumaWatchActivity")) }
+                    }
+                }
+
                 Section(t("settings")) {
                     Item("⚙", t("settings"), t("settingsHint")) { startActivity(Intent(this@GlucoLumaMenuActivity, GlucoLumaSettingsActivity::class.java)) }
                     Item("🔋", t("battery"), t("batteryHint")) {

@@ -36,7 +36,14 @@ object SafeAlarms {
      */
     fun applyDefaults(c: Context) {
         val p = c.getSharedPreferences("glucoluma", Context.MODE_PRIVATE)
-        if (p.getBoolean("safeAlarmsV1", false)) return
+        if (p.getBoolean("safeAlarmsV1", false)) {
+            // Installs from earlier test builds: make sure the alarm stream is used.
+            if (!p.getBoolean("safeAlarmsV2", false)) runCatching {
+                if (Natives.getalarmdisturb(LOW)) { Natives.setalarmSoundType(0); Natives.setUSEALARM(true) }
+                p.edit().putBoolean("safeAlarmsV2", true).apply()
+            }
+            return
+        }
         runCatching {
             val low = Natives.alarmlow().takeIf { Natives.hasalarmlow() && it > 0f } ?: v(70f)
             val high = Natives.alarmhigh().takeIf { it > 0f } ?: v(250f)
@@ -55,13 +62,17 @@ object SafeAlarms {
 
     /** Sound + vibration on, and allowed through silent mode, for every low-side alarm. */
     fun setLoud(on: Boolean) {
+        if (on) runCatching {
+            Natives.setalarmSoundType(0)   // play on the ALARM stream, not as a notification
+            Natives.setUSEALARM(true)
+        }
         for (k in lowKinds) runCatching {
             if (on) Natives.writering(k, Natives.readring(k) ?: "", true, Natives.alarmhasflash(k), true)
             Natives.setalarmdisturb(k, on)
         }
     }
 
-    fun isLoud(): Boolean = runCatching { Natives.getalarmdisturb(LOW) }.getOrDefault(false)
+    fun isLoud(): Boolean = runCatching { Natives.getalarmdisturb(LOW) && Natives.getalarmSoundType() == 0 }.getOrDefault(false)
 
     /** "Through Do Not Disturb" needs this permission from the user. */
     fun dndAllowed(c: Context): Boolean {

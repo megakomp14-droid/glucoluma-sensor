@@ -424,6 +424,20 @@ private static void showoldglucose() {
 
     //private static boolean isalarm=false;
     private  static Runnable runstopalarm=null;
+    /** GlucoLuma: Do-Not-Disturb mode switched off for an alarm, restored when the alarm stops (-1 = none). */
+    private static int savedInterruptionFilter=-1;
+    private static void restoreInterruptionFilter() {
+        final int filt=savedInterruptionFilter;
+        savedInterruptionFilter=-1;
+        if(filt<0||Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return;
+        try {
+            if(notificationManager.isNotificationPolicyAccessGranted())
+                notificationManager.setInterruptionFilter(filt);
+            }
+        catch(Throwable th) {
+            Log.stack(LOG_ID,"restoreInterruptionFilter",th);
+            }
+        }
     private static ScheduledFuture<?> stopschedule=null;
     static public void stopalarm() {
         stopalarmnotsend(true);
@@ -530,7 +544,7 @@ static void stopGlucoseAlarm() {
 
                     if(filt!=NotificationManager.INTERRUPTION_FILTER_ALL) {
                             if(notificationManager.isNotificationPolicyAccessGranted()) {
-                            //    curfilter[0]=filt;
+                                if(savedInterruptionFilter<0) savedInterruptionFilter=filt;
                                 notificationManager.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL);
                             }
                         }
@@ -571,6 +585,7 @@ static void stopGlucoseAlarm() {
                 if(!isWearable) {
                     if(flash) Flash.stop();
                     }
+                restoreInterruptionFilter();
                 if(vibrate) {
                     stopvibratealarm();
                     }
