@@ -123,6 +123,10 @@ class GlucoLumaHomeActivity : ComponentActivity() {
         }
 
         val readings = SensorData.merge(history, latest)
+        var recheck by remember { mutableIntStateOf(0) }
+        val issues = remember(now, latest, history, recheck) {
+            runCatching { Health.check(this@GlucoLumaHomeActivity, latest, history.lastOrNull(), now) }.getOrDefault(emptyList())
+        }
         val last = readings.lastOrNull()
         val stale = Analysis.isStale(last, now)
         val zone = last?.let { thresholds.zone(it.mgdl) } ?: Zone.IN_RANGE
@@ -176,6 +180,13 @@ class GlucoLumaHomeActivity : ComponentActivity() {
                     val email = GlucoLuma.email(this@GlucoLumaHomeActivity)
                     if (email != null) Pill("☁ " + t("cloudOn"), c.target) else Pill(t("cloudOff"), c.secondary)
                 }
+                Spacer(Modifier.height(10.dp))
+                val problems = issues.count { it.level == Health.Level.PROBLEM }
+                when {
+                    issues.isEmpty() -> Pill("✓ " + t("allGood"), c.target)
+                    problems > 0 -> Pill("⚠ " + t("needsAttention").replace("{n}", issues.size.toString()), c.low)
+                    else -> Pill(t("tips").replace("{n}", issues.size.toString()), c.high)
+                }
                 Spacer(Modifier.height(18.dp))
                 OrbitRing(model, mode, onTap = { mode = (mode + 1) % 3 })
                 Text(t("tapRing"), fontSize = 12.sp, color = c.secondary, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
@@ -196,6 +207,21 @@ class GlucoLumaHomeActivity : ComponentActivity() {
                     GlucoseChart(readings, hours, thresholds, unit, now)
                     if (!GlucoLuma.isConfigured(this@GlucoLumaHomeActivity)) {
                         Text(t("historyNeedsCloud"), fontSize = 12.sp, color = c.secondary, modifier = Modifier.padding(top = 8.dp))
+                    }
+                }
+
+                if (issues.isNotEmpty()) {
+                    Spacer(Modifier.height(14.dp))
+                    LumaCard {
+                        Caption(t("checkTitle"), if (issues.any { it.level == Health.Level.PROBLEM }) c.low else c.high)
+                        issues.forEach { issue ->
+                            val color = if (issue.level == Health.Level.PROBLEM) c.low else c.high
+                            Column(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                                Text(t("h_${issue.key}_title").replace("{n}", issue.minutes.toString()), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = color)
+                                Text(t("h_${issue.key}_body"), fontSize = 13.sp, color = c.secondary)
+                                TextLink(t("fix")) { issue.fix(this@GlucoLumaHomeActivity); recheck++ }
+                            }
+                        }
                     }
                 }
 
