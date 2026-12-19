@@ -30,14 +30,6 @@ object Gs1Accuracy {
     @Volatile var encryptedFrames = 0; private set
     @Volatile var plainFrames = 0; private set
 
-    /** Recent Bluetooth events for the diagnostics screen: "HH:mm:ss text". */
-    private val events = ArrayDeque<String>()
-    @JvmStatic fun event(text: String) {
-        val t = SimpleDateFormat("HH:mm:ss", Locale.US).format(Date())
-        synchronized(events) { events.addLast("$t $text"); while (events.size > 30) events.removeFirst() }
-    }
-    @JvmStatic fun timeline(): String = synchronized(events) { events.joinToString("\n") }
-
     private fun prefs(c: Context = Applic.app) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     @JvmStatic fun isOn(c: Context = Applic.app) = prefs(c).getBoolean(KEY_ON, true)
     @JvmStatic fun setOn(c: Context, on: Boolean) = prefs(c).edit().putBoolean(KEY_ON, on).apply()
@@ -61,7 +53,6 @@ object Gs1Accuracy {
             if (!isChecksumValid(frame)) return
             plainFrames++
             val newest = list.maxByOrNull { it.index } ?: return
-            event("data ${list.size} rec, idx ${newest.index}, waiting ${newest.unreceivedCount}")
             synchronized(pending) { pending[sensor] = Pending(newest, now) }
         } catch (e: Throwable) { Log.stack(TAG, e) }
     }

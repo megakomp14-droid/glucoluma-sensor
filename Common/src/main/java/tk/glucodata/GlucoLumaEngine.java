@@ -84,10 +84,10 @@ public final class GlucoLumaEngine {
     private static String tm(java.text.SimpleDateFormat f, long t) { return t == 0L ? "—" : f.format(new java.util.Date(t)); }
 
     /** Keep reconnecting to the sensor at once after every drop (Juggluco's "Autoconnect"). */
-    public static void keepConnected(boolean on) {
+    public static void keepConnected() {
         try {
-            if (Natives.getAndroid13() != on) {
-                SensorBluetooth.setAutoconnect(on);
+            if (!Natives.getAndroid13()) {
+                SensorBluetooth.setAutoconnect(true);
                 SensorBluetooth.goscan();
             }
         } catch (Throwable e) {
@@ -146,9 +146,6 @@ public final class GlucoLumaEngine {
                 b.append("\n  status: ").append(g.constatstatusstr == null || g.constatstatusstr.isEmpty() ? "—" : g.constatstatusstr);
                 b.append("\n  last value: ").append(tm(f, g.charcha[0])).append(", last failure: ").append(tm(f, g.charcha[1]));
             }
-            String tl = tk.glucodata.glucoluma.gs1.Gs1Accuracy.timeline();
-            if (!tl.isEmpty()) b.append("\n\nTimeline:\n").append(tl);
-            b.append("\nAutoconnect: ").append(Natives.getAndroid13() ? "on" : "off");
         } catch (Throwable e) {
             b.append("\nerror: ").append(e);
         }
