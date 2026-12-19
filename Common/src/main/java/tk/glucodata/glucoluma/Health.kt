@@ -37,8 +37,17 @@ object Health {
         // Data freshness first: it is what the person actually notices.
         if (latest != null) {
             val age = ((now - latest.time) / 60_000L).toInt()
-            if (age >= 15) out += Issue("stale", Level.PROBLEM, { it.finish() }, age)
+            if (age >= 15) out += Issue("stale", Level.PROBLEM, { act ->
+                (act as? tk.glucodata.MainActivity)?.let { HomeOverlay.handle(it, "sensor") }
+            }, age)
         }
+
+        // Alarms come first: the person must never miss a low.
+        val openSettings: (Activity) -> Unit = { it.startActivity(Intent(it, GlucoLumaSettingsActivity::class.java)) }
+        if (!runCatching { tk.glucodata.Natives.hasalarmlow() }.getOrDefault(true))
+            out += Issue("lowoff", Level.PROBLEM, openSettings)
+        if (SafeAlarms.isLoud() && !SafeAlarms.dndAllowed(a))
+            out += Issue("dnd", Level.PROBLEM, { open(it, Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) })
 
         val bt = (a.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
         if (bt != null && !bt.isEnabled) out += Issue("bluetooth", Level.PROBLEM, { open(it, Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) })

@@ -85,12 +85,20 @@ class GlucoLumaSettingsActivity : ComponentActivity() {
         var lossOn by remember { mutableStateOf(runCatching { Natives.hasalarmloss() }.getOrDefault(true)) }
         var alarmLow by remember(unit) { mutableFloatStateOf(eng({ Natives.alarmlow() }, 70f)) }
         var alarmHigh by remember(unit) { mutableFloatStateOf(eng({ Natives.alarmhigh() }, 250f)) }
+        var veryLowOn by remember { mutableStateOf(runCatching { Natives.hasalarmverylow() }.getOrDefault(true)) }
+        var veryLow by remember(unit) { mutableFloatStateOf(eng({ Natives.alarmverylow() }, 54f)) }
+        var soonOn by remember { mutableStateOf(runCatching { Natives.hasalarmprelow() }.getOrDefault(true)) }
+        var loud by remember { mutableStateOf(SafeAlarms.isLoud()) }
         var siLibs by remember { mutableStateOf(SiLibs.installed(this)) }
         var siMessage by remember { mutableStateOf<String?>(null) }
         var siBusy by remember { mutableStateOf(false) }
 
         fun saveAlarms() = runCatching {
             Natives.setalarms(alarmLow, alarmHigh, lowOn, highOn, Natives.hasvaluealarm(), lossOn)
+        }
+        fun saveAdvanced() = runCatching {
+            Natives.setAdvancedAlarms(veryLow, eng({ Natives.alarmveryhigh() }, 300f), veryLowOn, Natives.hasalarmveryhigh(),
+                soonOn, Natives.hasalarmprehigh(), eng({ Natives.alarmprelow() }, 76f), eng({ Natives.alarmprehigh() }, 234f))
         }
         fun saveTarget() = runCatching { Natives.setTargetRange(targetLow, targetHigh) }
 
@@ -122,8 +130,17 @@ class GlucoLumaSettingsActivity : ComponentActivity() {
 
             LumaCard {
                 Caption(t("alarms"), c.accent)
-                Toggle(t("alarmLow"), lowOn) { lowOn = it; saveAlarms() }
+                Toggle("🔴 " + t("alarmLow"), lowOn) { lowOn = it; saveAlarms() }
                 if (lowOn) Limit(t("below"), alarmLow, if (mmol) 3.0f..6.0f else 54f..108f, mmol, c.low) { alarmLow = it; saveAlarms() }
+                Toggle("🆘 " + t("alarmVeryLow"), veryLowOn) { veryLowOn = it; saveAdvanced() }
+                if (veryLowOn) Limit(t("below"), veryLow, if (mmol) 2.2f..3.9f else 40f..70f, mmol, c.veryLow) { veryLow = it; saveAdvanced() }
+                Toggle("⏳ " + t("alarmSoon"), soonOn) { soonOn = it; saveAdvanced() }
+                Toggle("🔊 " + t("alarmLoud"), loud) { loud = it; SafeAlarms.setLoud(it) }
+                if (loud && !SafeAlarms.dndAllowed(this@GlucoLumaSettingsActivity)) TextLink(t("alarmDnd"), color = c.low) {
+                    runCatching { startActivity(android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) }
+                }
+                Spacer(Modifier.height(6.dp))
+                PrimaryButton("▶ " + t("alarmTest")) { SafeAlarms.test(this@GlucoLumaSettingsActivity) }
                 Toggle(t("alarmHigh"), highOn) { highOn = it; saveAlarms() }
                 if (highOn) Limit(t("above"), alarmHigh, if (mmol) 8.0f..20.0f else 144f..360f, mmol, c.high) { alarmHigh = it; saveAlarms() }
                 Toggle(t("alarmLoss"), lossOn) { lossOn = it; saveAlarms() }

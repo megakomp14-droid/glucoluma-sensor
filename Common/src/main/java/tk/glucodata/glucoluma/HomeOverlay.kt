@@ -69,6 +69,7 @@ object HomeOverlay {
     @JvmStatic
     fun onResume(a: MainActivity) {
         if (!GlucoLuma.done(a)) return
+        SafeAlarms.applyDefaults(a)
         attach(a)
         if (engineOpen && stoppedAt > 0 && System.currentTimeMillis() - stoppedAt > AWAY_MS) engineOpen = false
         stoppedAt = 0L
