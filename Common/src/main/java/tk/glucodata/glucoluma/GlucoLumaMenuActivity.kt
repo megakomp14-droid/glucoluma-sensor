@@ -1,0 +1,174 @@
+/*
+ * GlucoLuma Sensor — based on Juggluco by Jaap Korthals Altes.
+ * Copyright (C) 2026 CWLL «SC.MEGAKOMP». GPL-3.0-or-later.
+ */
+package tk.glucodata.glucoluma
+
+import android.app.AlertDialog
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import tk.glucodata.glucoluma.ui.Caption
+import tk.glucodata.glucoluma.ui.LocalLuma
+import tk.glucodata.glucoluma.ui.LumaCard
+import tk.glucodata.glucoluma.ui.LumaTheme
+import tk.glucodata.glucoluma.ui.OrbitBackground
+
+/**
+ * Everything the program offers, in one list. Actions that must reveal the engine
+ * screen or stop the app are handed back to the home screen as a result.
+ */
+class GlucoLumaMenuActivity : ComponentActivity() {
+    companion object {
+        const val ACTION = "action"
+        const val SITE = "https://glucoluma.megakomp.com.ua"
+        const val SOURCE = "https://github.com/megakomp14-droid/glucoluma-sensor"
+        const val SUPPORT = "mega_komp@yahoo.com"
+    }
+
+    private val lang = GlucoLuma.language()
+    private fun t(k: String) = Texts.get(lang, k)
+
+    private fun back(action: String) {
+        setResult(RESULT_OK, Intent().putExtra(ACTION, action)); finish()
+    }
+
+    private fun open(url: String) = runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+
+    private fun version(): String = runCatching {
+        packageManager.getPackageInfo(packageName, 0).versionName
+    }.getOrNull() ?: "?"
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent { LumaTheme(dark = isSystemInDarkTheme()) { Menu() } }
+    }
+
+    @Composable
+    private fun Menu() {
+        val c = LocalLuma.current
+        val email = GlucoLuma.email(this)
+        OrbitBackground {
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding()
+                    .padding(horizontal = 18.dp),
+            ) {
+                Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("✕", fontSize = 22.sp, color = c.secondary, modifier = Modifier.clickable { finish() }.padding(end = 14.dp))
+                    Text(t("menu"), fontSize = 22.sp, fontWeight = FontWeight.Black, color = c.text)
+                }
+
+                Section(t("m_account")) {
+                    Item("👤", email ?: t("m_noAccount"), if (email != null) t("cloudOn") else t("m_signInHint")) { GlucoLuma.open(this@GlucoLumaMenuActivity) }
+                    Item("👨‍👩‍👧", t("family"), t("familyHint")) { GlucoLuma.open(this@GlucoLumaMenuActivity) }
+                    Item("📤", t("m_share"), t("m_shareHint")) { back("share") }
+                    if (email != null) Item("🚪", t("m_signOut"), t("m_signOutHint"), c.low) {
+                        AlertDialog.Builder(this@GlucoLumaMenuActivity)
+                            .setTitle(t("m_signOut")).setMessage(t("m_signOutConfirm"))
+                            .setPositiveButton(t("m_signOut")) { _, _ ->
+                                GlucoLuma.disconnect(this@GlucoLumaMenuActivity)
+                                GlucoLuma.open(this@GlucoLumaMenuActivity); finish()
+                            }
+                            .setNegativeButton(t("engCancel"), null).show()
+                    }
+                }
+
+                Section(t("m_sensor")) {
+                    Item("📡", t("connectSensor"), t("connectSensorHint")) { back("sensor") }
+                    Item("🧬", "SIBIONICS", t("m_siHint")) { startActivity(Intent(this@GlucoLumaMenuActivity, GlucoLumaSettingsActivity::class.java)) }
+                }
+
+                Section(t("settings")) {
+                    Item("⚙", t("settings"), t("settingsHint")) { startActivity(Intent(this@GlucoLumaMenuActivity, GlucoLumaSettingsActivity::class.java)) }
+                    Item("🔋", t("battery"), t("batteryHint")) {
+                        runCatching { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+                    }
+                    Item("🔔", t("m_notif"), t("m_notifHint")) {
+                        runCatching {
+                            startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+                        }
+                    }
+                    Item("🛠", t("allSettings"), t("m_expertHint")) { back("expert") }
+                }
+
+                Section(t("m_help")) {
+                    Item("📖", t("m_guide"), t("m_guideHint")) { open("$SITE/guide/") }
+                    Item("✉", t("m_support"), SUPPORT) {
+                        val body = "\n\n—\nGlucoLuma Sensor ${version()}\n${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}\n${SensorData.sensorName() ?: "-"}"
+                        runCatching {
+                            startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$SUPPORT"))
+                                .putExtra(Intent.EXTRA_SUBJECT, "GlucoLuma Sensor").putExtra(Intent.EXTRA_TEXT, body))
+                        }
+                    }
+                    Item("🔒", t("m_privacy"), "$SITE/privacy") { open("$SITE/privacy") }
+                    Item("ℹ", t("m_about"), "GlucoLuma Sensor ${version()}") {
+                        AlertDialog.Builder(this@GlucoLumaMenuActivity)
+                            .setTitle("GlucoLuma Sensor ${version()}")
+                            .setMessage(t("m_aboutBody"))
+                            .setPositiveButton("OK", null)
+                            .setNeutralButton(t("m_source")) { _, _ -> open(SOURCE) }
+                            .show()
+                    }
+                }
+
+                Section("") {
+                    Item("⏻", t("m_exit"), t("m_exitHint"), c.low) {
+                        AlertDialog.Builder(this@GlucoLumaMenuActivity)
+                            .setTitle(t("m_exit")).setMessage(t("m_exitConfirm"))
+                            .setPositiveButton(t("m_exit")) { _, _ -> back("exit") }
+                            .setNegativeButton(t("engCancel"), null).show()
+                    }
+                }
+                Spacer(Modifier.height(24.dp))
+            }
+        }
+    }
+
+    @Composable
+    private fun Section(title: String, content: @Composable () -> Unit) {
+        val c = LocalLuma.current
+        LumaCard(Modifier.padding(bottom = 12.dp), padding = 14) {
+            if (title.isNotEmpty()) Caption(title, c.accent)
+            content()
+        }
+    }
+
+    @Composable
+    private fun Item(icon: String, title: String, hint: String, color: Color? = null, onClick: () -> Unit) {
+        val c = LocalLuma.current
+        Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(icon, fontSize = 20.sp, modifier = Modifier.width(36.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = color ?: c.text)
+                Text(hint, fontSize = 13.sp, color = c.secondary)
+            }
+            Text("›", fontSize = 22.sp, color = c.secondary)
+        }
+    }
+}

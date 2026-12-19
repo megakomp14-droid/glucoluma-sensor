@@ -84,6 +84,25 @@ class GlucoLumaHomeActivity : ComponentActivity() {
         if (it.resultCode == RESULT_FIRST_USER) EngineMode.open(this, "settings")
     }
 
+    /** Text for "share current reading", refreshed with every screen update. */
+    private var shareText: String? = null
+
+    private val menu = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        when (it.data?.getStringExtra(GlucoLumaMenuActivity.ACTION)) {
+            "sensor" -> EngineMode.open(this, "sensor")
+            "expert" -> EngineMode.open(this, "settings")
+            "share" -> share()
+            "exit" -> tk.glucodata.GlucoLumaExit.exit(this)
+        }
+    }
+
+    private fun share() {
+        val text = shareText ?: Texts.get(GlucoLuma.language(), "waiting")
+        runCatching {
+            startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Back leaves the app running in the background instead of revealing the engine screen.
@@ -146,6 +165,12 @@ class GlucoLumaHomeActivity : ComponentActivity() {
             Zone.HIGH -> "zoneHigh"; Zone.VERY_HIGH -> "zoneVeryHigh"
         }
 
+        shareText = last?.let {
+            "GlucoLuma: " + unit.format(it.mgdl) + " " + t(if (unit.key == "mmol") "mmol" else "mgdl") + " " + it.arrow +
+                " · " + java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(it.time)) +
+                (if (delta != null) " · " + unit.formatDelta(delta) else "")
+        }
+
         val model = RingModel(
             value = last?.let { unit.format(it.mgdl) } ?: "—",
             unit = t(if (unit.key == "mmol") "mmol" else "mgdl"),
@@ -183,6 +208,12 @@ class GlucoLumaHomeActivity : ComponentActivity() {
                     }
                     val email = GlucoLuma.email(this@GlucoLumaHomeActivity)
                     if (email != null) Pill("☁ " + t("cloudOn"), c.target) else Pill(t("cloudOff"), c.secondary)
+                    Text(
+                        "☰", fontSize = 26.sp, color = c.text,
+                        modifier = Modifier.padding(start = 8.dp).clickable {
+                            menu.launch(Intent(this@GlucoLumaHomeActivity, GlucoLumaMenuActivity::class.java))
+                        }.padding(8.dp),
+                    )
                 }
                 Spacer(Modifier.height(10.dp))
                 val problems = issues.count { it.level == Health.Level.PROBLEM }
@@ -208,7 +239,19 @@ class GlucoLumaHomeActivity : ComponentActivity() {
                     Spacer(Modifier.height(10.dp))
                     Segments(listOf(3, 6, 12, 24).map { it.toString() to "$it ${t("h")}" }, hours.toString()) { hours = it.toInt() }
                     Spacer(Modifier.height(12.dp))
-                    GlucoseChart(readings, hours, thresholds, unit, now)
+                    GlucoseChart(
+                        readings, hours, thresholds, unit, now,
+                        forecast = if (stale) null else forecast,
+                        zoneLabel = { z ->
+                            t(when (z) {
+                                Zone.VERY_LOW -> "zoneVeryLow"; Zone.LOW -> "zoneLow"; Zone.IN_RANGE -> "zoneIn"
+                                Zone.HIGH -> "zoneHigh"; Zone.VERY_HIGH -> "zoneVeryHigh"
+                            })
+                        },
+                        emptyText = t("chartEmpty"),
+                    )
+                    Text(t("chartHint"), fontSize = 12.sp, color = c.secondary, textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
                     if (!GlucoLuma.isConfigured(this@GlucoLumaHomeActivity)) {
                         Text(t("historyNeedsCloud"), fontSize = 12.sp, color = c.secondary, modifier = Modifier.padding(top = 8.dp))
                     }
