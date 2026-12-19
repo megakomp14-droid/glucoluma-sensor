@@ -153,6 +153,9 @@ class GlucoLumaExpertActivity : ComponentActivity() {
                     Toggle(t("ex_24h"), "13:45", eng({ Natives.gethour24() }, true)) {
                         runCatching { Applic.sethour24(it) }; version++
                     }
+                    Toggle(t("ex_gscan"), t("ex_gscanHint"), eng({ Natives.getGoogleScan() }, false)) {
+                        runCatching { Natives.setGoogleScan(it) }; version++
+                    }
                     Toggle(t("ex_nfcSound"), t("ex_nfcSoundHint"), eng({ Natives.nfcsound() }, true)) {
                         runCatching { Natives.setnfcsound(it) }; version++
                     }

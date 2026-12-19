@@ -73,6 +73,12 @@ object HomeOverlay {
     fun onResume(a: MainActivity) {
         if (!GlucoLuma.done(a)) return
         SafeAlarms.applyDefaults(a)
+        // Use the app's own code scanner: the Google one often only says "Google scan" and never reads.
+        val p = a.getSharedPreferences("glucoluma", android.content.Context.MODE_PRIVATE)
+        if (!p.getBoolean("ownScannerV1", false)) {
+            runCatching { tk.glucodata.Natives.setGoogleScan(false) }
+            p.edit().putBoolean("ownScannerV1", true).apply()
+        }
         if (syncSkin(a)) { a.recreate(); return }
         attach(a)
         if (engineOpen && stoppedAt > 0 && System.currentTimeMillis() - stoppedAt > AWAY_MS) engineOpen = false

@@ -514,6 +514,8 @@ internal object Texts {
         "si_scan" to arrayOf("Сканировать код SIBIONICS", "Сканувати код SIBIONICS", "Scan the SIBIONICS code", "SIBIONICS कोड स्कैन करें"),
         "si_gs3Body" to arrayOf("Просто приложите телефон задней стороной к датчику на 2–3 секунды — как Libre.", "Просто прикладіть телефон задньою стороною до датчика на 2–3 секунди — як Libre.", "Just touch the back of the phone to the sensor for 2–3 seconds — like Libre.", "फ़ोन का पिछला हिस्सा 2–3 सेकंड सेंसर पर रखें।"),
         "si_app" to arrayOf("Через приложение SIBIONICS (если датчик уже работает в нём)", "Через застосунок SIBIONICS (якщо датчик уже працює в ньому)", "Via the SIBIONICS app (if the sensor already runs there)", "SIBIONICS ऐप के माध्यम से"),
+        "ex_gscan" to arrayOf("Сканер кодов Google", "Сканер кодів Google", "Google code scanner", "Google कोड स्कैनर"),
+        "ex_gscanHint" to arrayOf("Выключено — используется встроенный сканер (надёжнее)", "Вимкнено — використовується вбудований сканер (надійніше)", "Off — the built-in scanner is used (more reliable)", "बंद — अंतर्निहित स्कैनर"),
         "w_title" to arrayOf("Часы", "Годинник", "Watches", "घड़ियाँ"),
         "w_menuHint" to arrayOf("Сахар на руке: Wear OS, Garmin, Xiaomi, Amazfit и другие", "Цукор на руці: Wear OS, Garmin, Xiaomi, Amazfit та інші", "Glucose on your wrist: Wear OS, Garmin, Xiaomi, Amazfit and more", "कलाई पर ग्लूकोज़"),
         "w_intro" to arrayOf("Включите вашу марку часов — сахар будет на руке. Можно включить несколько.", "Увімкніть вашу марку годинника — цукор буде на руці. Можна кілька.", "Switch on your watch brand and glucose appears on your wrist. You can switch on several.", "अपनी घड़ी का ब्रांड चालू करें।"),
