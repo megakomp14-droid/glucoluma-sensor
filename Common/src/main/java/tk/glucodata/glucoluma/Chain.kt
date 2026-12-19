@@ -9,9 +9,13 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
-/** The family alarm chain on the GlucoLuma cloud: is a low alarm waiting for someone to confirm it? */
+/**
+ * Alarms to close ones (the cloud's /v1/emergency module: Telegram/SMS to family).
+ * While a low episode is unconfirmed the family keep getting messages; "I see it"
+ * here, or the button in Telegram, stops the repeats and tells everyone who saw it.
+ */
 object Chain {
-    data class State(val active: Boolean, val mgdl: Double, val urgent: Boolean, val step: Int)
+    data class State(val active: Boolean, val enabled: Boolean)
 
     private fun session(c: Context) = c.getSharedPreferences("glucoluma", Context.MODE_PRIVATE).getString("session", null)
 
@@ -19,13 +23,13 @@ object Chain {
     fun state(c: Context): State? {
         val token = session(c) ?: return null
         return runCatching {
-            val conn = URL(GlucoLuma.SERVICE + "/v1/push/chain").openConnection() as HttpURLConnection
+            val conn = URL(GlucoLuma.SERVICE + "/v1/emergency").openConnection() as HttpURLConnection
             try {
                 conn.connectTimeout = 10_000; conn.readTimeout = 10_000
                 conn.setRequestProperty("Authorization", "Bearer $token")
                 if (conn.responseCode != 200) return null
                 val v = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
-                State(v.optBoolean("active"), v.optDouble("mgdl", 0.0), v.optString("kind") == "urgent_low", v.optInt("step"))
+                State(v.optBoolean("episodeActive"), v.optBoolean("enabled"))
             } finally { conn.disconnect() }
         }.getOrNull()
     }
@@ -34,7 +38,7 @@ object Chain {
     fun acknowledge(c: Context): Boolean {
         val token = session(c) ?: return false
         return runCatching {
-            val conn = URL(GlucoLuma.SERVICE + "/v1/push/ack").openConnection() as HttpURLConnection
+            val conn = URL(GlucoLuma.SERVICE + "/v1/emergency/ack").openConnection() as HttpURLConnection
             try {
                 conn.requestMethod = "POST"; conn.doOutput = true
                 conn.connectTimeout = 10_000; conn.readTimeout = 10_000

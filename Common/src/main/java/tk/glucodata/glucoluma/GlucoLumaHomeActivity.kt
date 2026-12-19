@@ -234,8 +234,8 @@ class GlucoLumaHomeActivity : ComponentActivity() {
                 if (ch != null && ch.active) {
                     Spacer(Modifier.height(12.dp))
                     LumaCard {
-                        Text("🚨 " + t(if (ch.urgent) "chainUrgent" else "chainTitle"), fontSize = 18.sp, fontWeight = FontWeight.Black, color = c.low)
-                        Text(t("chainBody").replace("{v}", unit.format(ch.mgdl)), fontSize = 14.sp, color = c.text, modifier = Modifier.padding(vertical = 6.dp))
+                        Text("🚨 " + t("chainTitle"), fontSize = 18.sp, fontWeight = FontWeight.Black, color = c.low)
+                        Text(t("chainBody").replace("{v}", last?.let { unit.format(it.mgdl) } ?: "—"), fontSize = 14.sp, color = c.text, modifier = Modifier.padding(vertical = 6.dp))
                         PrimaryButton(t("chainAck"), busy = acking) {
                             acking = true
                             Thread {

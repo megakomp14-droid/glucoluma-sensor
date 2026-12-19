@@ -308,7 +308,7 @@ internal object Texts {
         "chartEmpty" to arrayOf("Пока нет данных за этот период", "Поки немає даних за цей період", "No data for this period yet", "इस अवधि का डेटा नहीं"),
         "chainTitle" to arrayOf("Тревога: низкий сахар", "Тривога: низький цукор", "Alarm: low glucose", "अलार्म: कम ग्लूकोज़"),
         "chainUrgent" to arrayOf("Срочно: очень низкий сахар", "Терміново: дуже низький цукор", "Urgent: very low glucose", "तुरंत: बहुत कम ग्लूकोज़"),
-        "chainBody" to arrayOf("Глюкоза {v}. Близкие получают тревогу, пока кто-нибудь её не подтвердит.", "Глюкоза {v}. Близькі отримують тривогу, доки хтось її не підтвердить.", "Glucose {v}. Family keep getting the alarm until someone confirms it.", "ग्लूकोज़ {v}। पुष्टि होने तक परिवार को अलार्म मिलता रहेगा।"),
+        "chainBody" to arrayOf("Глюкоза {v}. Близким ушло сообщение в Telegram. Нажмите, если вы в порядке или уже рядом — повторы остановятся.", "Глюкоза {v}. Близькі отримують тривогу, доки хтось її не підтвердить.", "Glucose {v}. Family keep getting the alarm until someone confirms it.", "ग्लूकोज़ {v}। पुष्टि होने तक परिवार को अलार्म मिलता रहेगा।"),
         "chainAck" to arrayOf("✋ Вижу, всё под контролем", "✋ Бачу, все під контролем", "✋ I see it, all under control", "✋ देख लिया, सब ठीक है"),
         "tagline" to arrayOf("Бесплатно. Датчик → облако → близкие видят сахар", "Безкоштовно. Датчик → хмара → близькі бачать цукор", "Free. Sensor → cloud → your family sees glucose", "मुफ़्त। सेंसर → क्लाउड → परिवार ग्लूकोज़ देखता है"),
         "create" to arrayOf("Создать аккаунт GlucoLuma", "Створити акаунт GlucoLuma", "Create a GlucoLuma account", "GlucoLuma खाता बनाएँ"),
