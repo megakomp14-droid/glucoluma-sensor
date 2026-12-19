@@ -85,6 +85,9 @@ class GlucoLumaSettingsActivity : ComponentActivity() {
         var alarmLow by remember(unit) { mutableFloatStateOf(eng({ Natives.alarmlow() }, 70f)) }
         var alarmHigh by remember(unit) { mutableFloatStateOf(eng({ Natives.alarmhigh() }, 250f)) }
         var homeOn by remember { mutableStateOf(GlucoLumaHomeActivity.isEnabled(this)) }
+        var siLibs by remember { mutableStateOf(SiLibs.installed(this)) }
+        var siMessage by remember { mutableStateOf<String?>(null) }
+        var siBusy by remember { mutableStateOf(false) }
 
         fun saveAlarms() = runCatching {
             Natives.setalarms(alarmLow, alarmHigh, lowOn, highOn, Natives.hasvaluealarm(), lossOn)
@@ -125,6 +128,37 @@ class GlucoLumaSettingsActivity : ComponentActivity() {
                 if (highOn) Limit(t("above"), alarmHigh, if (mmol) 8.0f..20.0f else 144f..360f, mmol, c.high) { alarmHigh = it; saveAlarms() }
                 Toggle(t("alarmLoss"), lossOn) { lossOn = it; saveAlarms() }
                 Text(t("alarmNote"), fontSize = 12.sp, color = c.secondary, modifier = Modifier.padding(top = 6.dp))
+            }
+
+            LumaCard {
+                Caption("SIBIONICS", c.accent)
+                Text(t("siBody"), fontSize = 13.sp, color = c.secondary)
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    if (siLibs.isEmpty()) t("siNone") else t("siReady").replace("{n}", siLibs.size.toString()),
+                    fontSize = 15.sp, fontWeight = FontWeight.Bold, color = if (siLibs.isEmpty()) c.secondary else c.target,
+                )
+                siMessage?.let { Text(it, fontSize = 13.sp, color = c.secondary, modifier = Modifier.padding(top = 4.dp)) }
+                Spacer(Modifier.height(8.dp))
+                PrimaryButton(t("siImport"), busy = siBusy) {
+                    siBusy = true
+                    Thread {
+                        val sources = SiLibs.availableSources(this@GlucoLumaSettingsActivity)
+                        val n = if (sources.isEmpty()) -1 else runCatching { SiLibs.import(this@GlucoLumaSettingsActivity) }.getOrDefault(0)
+                        runOnUiThread {
+                            siBusy = false
+                            siLibs = SiLibs.installed(this@GlucoLumaSettingsActivity)
+                            siMessage = when {
+                                n < 0 -> t("siNoSource")
+                                n == 0 -> t("siNotFound")
+                                else -> t("siDone")
+                            }
+                        }
+                    }.start()
+                }
+                if (siLibs.isNotEmpty()) TextLink(t("siRemove"), color = c.low) {
+                    SiLibs.remove(this@GlucoLumaSettingsActivity); siLibs = emptyList(); siMessage = null
+                }
             }
 
             LumaCard {

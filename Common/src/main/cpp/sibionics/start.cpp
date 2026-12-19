@@ -217,7 +217,16 @@ void *openlib(std::string_view libname) {
     memcpy(fullpath,libdirname.data(),liblen);
     memcpy(fullpath+liblen,libname.data(),libnamelen);
     LOGGER("open %s\n",fullpath);
-    return dlopen(fullpath, RTLD_NOW);
+    if(void *handle=dlopen(fullpath, RTLD_NOW))
+        return handle;
+    // GlucoLuma Sensor: the APK ships no SIBIONICS libraries. They may have been
+    // copied on this phone, from an app the user installed, into files/silibs.
+    constexpr const char gldir[]=FILESDIR "/silibs";
+    char altpath[sizeof(gldir)+libnamelen];
+    memcpy(altpath,gldir,sizeof(gldir)-1);
+    memcpy(altpath+sizeof(gldir)-1,libname.data(),libnamelen);
+    LOGGER("open %s\n",altpath);
+    return dlopen(altpath, RTLD_NOW);
     }
 
 
