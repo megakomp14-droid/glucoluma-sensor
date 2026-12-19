@@ -51,7 +51,8 @@ object HomeOverlay {
         }
         a.addContentView(frame, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         ui = home; layer = frame; owner = a
-        runCatching { a.applyScreenOrientation(a.resources.configuration) }
+        // After a rotation the window is new: keep showing what was shown before.
+        render(a)
         a.onBackPressedDispatcher.addCallback(a, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() = back(a)
         })
@@ -115,7 +116,7 @@ object HomeOverlay {
         when (action) {
             "sensor" -> ui?.connectOpen = true
             "expert" -> runCatching { a.startActivity(android.content.Intent(a, GlucoLumaExpertActivity::class.java)) }
-            "expertOld" -> openEngine(a, "settings")
+            "expertOld" -> openPanel(a, "settings")
             "share" -> ui?.share()
             "exit" -> tk.glucodata.GlucoLumaExit.exit(a)
             else -> if (action.startsWith("panel:")) openPanel(a, action.removePrefix("panel:"))
@@ -123,10 +124,10 @@ object HomeOverlay {
     }
 
     private fun openPanel(a: MainActivity, id: String) {
+        panelMode = true
         engineOpen = true
         render(a)
-        if (!GlucoLumaEngine.panel(a, id)) { closeEngine(a); return }
-        panelMode = true
+        if (!GlucoLumaEngine.panel(a, id)) { panelMode = false; closeEngine(a); return }
         val h = android.os.Handler(android.os.Looper.getMainLooper())
         var seen = false
         val started = System.currentTimeMillis()
@@ -160,10 +161,10 @@ object HomeOverlay {
             .show()
     }
 
-    fun closeEngine(a: MainActivity) { engineOpen = false; render(a) }
+    fun closeEngine(a: MainActivity) { engineOpen = false; panelMode = false; render(a) }
 
     /** True while the GlucoLuma screen (not the engine) is what the user sees. */
-    @JvmStatic fun homeShown(): Boolean = layer != null && !engineOpen
+    @JvmStatic fun homeShown(): Boolean = layer != null && (!engineOpen || panelMode)
 
     private fun render(a: MainActivity) {
         layer?.visibility = if (engineOpen) View.GONE else View.VISIBLE

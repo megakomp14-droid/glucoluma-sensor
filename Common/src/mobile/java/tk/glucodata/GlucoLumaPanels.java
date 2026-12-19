@@ -15,6 +15,7 @@ public final class GlucoLumaPanels {
         final boolean[] flag = {true};
         try {
             switch (id) {
+                case "settings": tk.glucodata.settings.Settings.set(act); return true;
                 case "nightscoutUpload": NightPost.config(act, dummy); return true;
                 case "webserver": Nightscout.show(act, dummy); return true;
                 case "libreview": Libreview.config(act, dummy, new CheckDirectionBox(act), flag); return true;
