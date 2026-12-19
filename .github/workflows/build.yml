@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -35,3 +38,12 @@ jobs:
           name: GlucoLuma-Sensor-apk
           path: Common/build/outputs/apk/**/*.apk
           if-no-files-found: warn
+      - name: Publish APK as the "latest" test release
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK=$(find Common/build/outputs/apk -name "*.apk" | head -1)
+          cp "$APK" GlucoLuma-Sensor-test.apk
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest GlucoLuma-Sensor-test.apk --title "GlucoLuma Sensor — test build" --notes "Test build from ${GITHUB_SHA::7}, based on Juggluco (GPL-3.0). Source code: this repository." --prerelease
