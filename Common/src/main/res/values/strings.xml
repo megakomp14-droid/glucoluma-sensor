@@ -1,0 +1,705 @@
+<resources>
+    <string name="language">en</string>
+    <string name="languagename">Language</string>
+    <string name="app_name">GlucoLuma Sensor</string>
+
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
+
+    <string name="garmin_initialization_error">"Init Garmin connect SDK failed: "</string>
+
+    <string name="error_nfc_device_not_supported">Scanning impossible, no NFC on this device</string>
+    <string name="error_nfc_disabled">NFC is disabled, you can enable it in device settings.</string>
+
+   <string name="kerfstok_missing_title">Kerfstok is not installed on watch</string>
+    <string name="kerfstok_missing_message">Kerfstok is not installed on watch. In Garmin Connect IQ store you can get it</string>
+
+
+    <string name="alarm_description">Too low or too high glucose</string>
+    <string name="loss_description">Juggluco has lost contact with sensor</string>
+    <string name="numalarm_description">Reminder to dose, eat or exercise</string>
+    <string name="notification_description">Notifies current glucose value</string>
+    <string name="ongoing_description">Ongoing program</string>
+    <string name="scan_permission">Permission</string>
+    <string name="scanname">Scan</string>
+    <string name="scansname">Scans</string>
+    <string name="historyname">History</string>
+    <string name="streamname">Stream</string>
+    <string name="resetname">Reset</string>
+    <string name="helpname">Help</string>
+    <string name="searchtopast">Search to past</string>
+    <string name="nobluetooth">No bluetooth</string>
+    <string name="bluetoothenabled">Bluetooth Enabled</string>
+    <string name="bluetoothdisabled">Bluetooth Disabled</string>
+    <string name="amountsname">Amounts</string>
+    <string name="amountshort">@string/amountsname</string>
+    <string name="mealsname">Meals</string>
+    <string name="closename">Close</string>
+    <string name="exporthelp">Saves up to the last value displayed on the screen. The beginning is the number of specified days back in time.</string>
+    <string name="detect">Detect</string>
+    <string name="testip">Test IP</string>
+    <string name="testlabel">Test Label</string>
+    <string name="passiveonly">Passive only</string>
+    <string name="activeonly">Active only</string>
+    <string name="both">Both</string>
+    <string name="receivefrom">Receive from</string>
+    <string name="datapresentuntil">"Data present on receiver until: "</string>
+    <string name="visible">Visible</string>
+    <string name="password">Password</string>
+    <string name="delete">Delete</string>
+    <string name="specifyreceiveordata">Specify \'Receive from\' or data to send to other device</string>
+    <string name="specifyip">You should specify an IP</string>
+    <string name="portrange">Network ports should be between 1024 and 65535</string>
+    <string name="start">Start</string>
+    <string name="now">Now</string>
+    <string name="dontchangeamounts">Mirror sends amounts</string>
+    <string name="thishost">This host:</string>
+    <string name="dozemode">Doze mode?</string>
+    <string name="sync">Sync</string>
+    <string name="alarms">Alarms</string>
+    <string name="save">Save</string>
+ <string name="addconnectionbutton">Add Connection</string>
+ <string name="offtouch">Off Touch</string>
+ <string name="glucosestatusbar">Glucose notification</string>
+ <string name="lowglucosealarm">Low glucose alarm</string>
+ <string name="numlabel">"Label: "</string>
+ <string name="roundto">"Round to: "</string>
+ <string name="weight">"Weight: "</string>
+ <string name="ringtonename">Ringtone</string>
+ <string name="highglucosealarm">High glucose alarm</string>
+ <string name="valueavailablenotification">Value available notification</string>
+ <string name="lossofsignalalarm">Loss of signal alarm after</string>
+ <string name="cantsetminutes">"Can't set minutes to "</string>
+  <string name="minutes">minutes</string>
+ <string name="toolarg"> is too long</string>
+ <string name="targetrange">"Target range: "</string>
+ <string name="graphrange">"Graph range: "</string>
+ <string name="unit">"Unit: "</string>
+ <string name="glucoseaxisleft">Glucose-axis LEFT</string>
+ <string name="startsapp">Scanning starts app</string>
+ <string name="patchedlibrebroadcast">Patched Libre</string>
+ <string name="disablecamerakey">Disable camera key</string>
+ <string name="invertscreen">Rotate 180°</string>
+ <string name="nfcsound">NFC sound</string>
+ <string name="manuallyscale">Manually scale </string>
+ <string name="time">Time</string>
+ <string name="glucose">Glucose</string>
+ <string name="sensorviabluetooth">Sensor via bluetooth</string>
+ <string name="sensorviabluetoothon">For Alarms in non-Mirror devices \'Sensor via bluetooth\' should be turned on</string>
+ <string name="setunitfirst">Set unit first</string>
+ <string name="numberlabels">Number Labels</string>
+ <string name="colors">Colors</string>
+ <string name="remindersname">Reminders</string>
+ <string name="display">Display</string>
+ <string name="shutcuts">Shortcuts</string>
+ <string name="advanced">Advanced</string>
+ <string name="newname">New</string>
+ <string name="deletelast">Delete last</string>
+ <string name="meal">Meal:</string>
+ <string name="ringshort">Ring</string>
+ <string name="days">Days</string>
+ <string name="invaliddays">\' invalid. Days should be a natural number.</string>
+ <string name="summarygraph">Summary graph</string>
+ <string name="forget">Forget</string>
+ <string name="reenable">Reenable</string>
+ <string name="failure_info">Info</string>
+ <string name="last_failure">Last failure</string>
+ <string name="last_success">Last success</string>
+ <string name="stage">Stage</string>
+ <string name="use_bluetooth">Use Bluetooth</string>
+ <string name="connection">Connection</string>
+ <string name="handshake">Handshake</string>
+ <string name="glucose_value">Glucose value</string>
+ <string name="info">Info</string>
+ <string name="devicespecific">Set device specific setting</string>
+ <string name="dozeupdate">Update in doze mode</string>
+ <string name="refresh">Refresh</string>
+ <string name="sendqueue">Send queue</string>
+ <string name="reinit">Reinit</string>
+ <string name="watchappinstalled">Watch app installed on watch</string>
+ <string name="error">Error</string>
+ <string name="additem">Add Item</string>
+ <string name="round">"Round "</string>
+ <string name="repeat">Repeat</string>
+ <string name="ingredient">Ingredient: </string>
+ <string name="select">Select</string>
+ <string name="carbohydrate">Carbohydrate: </string>
+ <string name="carbo">Carbohydrate</string>
+ <string name="total">Total: </string>
+ <string name="mealtotal">Meal total: </string>
+ <string name="quantity">Quantity</string>
+ <string name="per">" per "</string>
+ <string name="specifyingredient">You need to specify ingredient</string>
+ <string name="specifyhowmuch">You need to specify how much</string>
+ <string name="define">Define</string>
+ <string name="edit">Edit</string>
+ <string name="name">Name:</string>
+ <string name="carbperunit">Carbohydrates/unit:</string>
+ <string name="database">Database</string>
+ <string name="search">Search</string>
+ <string name="trace">Trace</string>
+ <string name="unknown">Unknown</string>
+ <string name="showzero">Show zero</string>
+ <string name="compositionof100gram">Composition of 100 gram</string>
+ <string name="status">Status</string>
+ <string name="config">Config</string>
+ <string name="initwatchapp">Init watch app</string>
+ <string name="nowatchesfound">No watches found</string>
+ <string name="getkerfstok">Get watch app Kerfstok</string>
+ <string name="mealname">Meal</string>
+ <string name="deletequestion">Delete?</string>
+ <string name="soundname">Sound</string>
+ <string name="play">Play</string>
+ <string name="defaultname">Default</string>
+ <string name="flash">Flash</string>
+ <string name="permission">Permission</string>
+ <string name="shortcut">Shortcut</string>
+ <string name="value">Value</string>
+ <string name="nextpage">Next page</string>
+ <string name="ips">IPs:</string>
+ <string name="port">Port</string>
+ <string name="saved">"saved"</string>
+ <string name="savefailed">Save failed</string>
+ <string name="notsaved">Not saved</string>
+ <string name="failedbyexception">Failed (exception)</string>
+ <string name="nodata">No data</string>
+ <string name="addsensorenddate">Add sensor end date to calendar app</string>
+ <string name="enddatesensor">"End date sensor "</string>
+ <string name="open">Open</string>
+ <string name="withoutsensor">Without sensor</string>
+ <string name="wronglibrary">Library not functioning properly, try a different one</string>
+ <string name="installedlibrary">Installed library</string>
+ <string name="cantextract">Can\'t extract %s, try a different apk</string>
+ <string name="connectwithsensor">Runs to connect to sensor</string>
+ <string name="exchangedata">Runs to exchange data</string>
+ <string name="nonewvalue">"No new value since "</string>
+ <string name="lowglucose">" Low Glucose!"</string>
+ <string name="highglucose">" High Glucose!"</string>
+ <string name="lowglucoseshort">@string/lowglucose</string>
+ <string name="highglucoseshort">@string/highglucose</string>
+ <string name="sendto">Send to</string>
+ <string name="resenddata">Resend data</string>
+ <string name="minimum">Minimum</string>
+ <string name="minuteddeactivated">Minutes deactivated:</string>
+ <string name="duractionsec">Duration (sec):</string>
+ <string name="duraction">Duration:</string>
+ <string name="sec">sec</string>
+ <string name="notentered">" not entered"</string>
+ <string name="spacedand">" and "</string>
+    <string name="disturb">Disturb</string>
+    <string name="uselibreview">Send to Libreview</string>
+    <string name="libreviewname">Libreview</string>
+    <string name="sendnow">Send now</string>
+    <string name="blueormirror">"Sensor via Bluetooth" should be turned on or this should be configured as a mirror</string>
+    <string name="vibrationname">Vibrate</string>
+    <string name="high_priority">Turbo</string>
+    <string name="darkmode">Dark mode</string>
+    <string name="multiply">Multiply with:</string>
+    <string name="rapidinsulin">Rapid acting insulin</string>
+ <string name="longinsulin">Long acting insulin</string>
+    <string name="comments">Comments</string>
+ <string name="dontsend">Don\'t send</string>
+ <string name="sendamounts">Send amounts</string>
+ <string name="resendquestion">Resend data?</string>
+ <string name="resendmessage">Be careful not to send overlapping data to Libreview.</string>
+ <string name="getaccountidquestion">Get Account ID from Libreview?</string>
+ <string name="getaccountidmessage">The Account ID is needed to use Libre3 sensors that are activated with Abbotts Libre3 app with this Libreview account.</string>
+ <string name="deleteconnection">Delete connection?</string>
+ <string name="wakelock">Wakelock</string>
+ <string name="wifi">Wifi</string>
+ <string name="heartrate">Heart rate</string>
+ <string name="xdripbroadcast">xDrip broadcast</string>
+ <string name="sensorpermission">Sensors permission</string>
+ <string name="sensorpermissionmessage">needed to display heart rate. Set it in Device Settings, Apps, Permissions, Juggluco</string>
+ <string name="floatglucose">Floating glucose</string>
+ <string name="floatglucoseshort">@string/floatglucose</string>
+
+ <string name="fontsize">Font size</string>
+ <string name="fontsizeshort">@string/fontsize</string>
+ <string name="fonttoolarge">Font size too large: max=</string>
+ <string name="foreground">Foreground</string>
+ <string name="background">Background</string>
+ <string name="backgroundshort">Back-</string>
+
+ <string name="transparent">Transparent</string>
+ <string name="touchable">Touchable</string>
+
+ <string name="overlaypermission">Needs permission</string>
+ <string name="overlaypermissionmessage">adb shell pm grant tk.glucodata android.permission.SYSTEM_ALERT_WINDOW</string>
+ <string name="deletereminder">Delete reminder?</string>
+ <string name="deletelabel">Delete label?</string>
+
+ <string name="finish">Terminate</string>
+ <string name="finishsensormessage">Stop using this sensor for streaming?</string>
+ 
+ <string name="email">E-Mail:</string>
+ <string name="getaccountid">Get Account ID</string>
+
+ <string name="emailaddresstooshort">E-Mail address too short </string>
+ <string name="emailaddresstoolong">E-Mail address too long </string>
+ <string name="password8">Password should be at least 8 characters long </string>
+ <string name="password36">Maximal password length is 36 characters </string>
+ <string name="fromlibreview">From Libreview</string>
+ <string name="manual">Manually</string>
+<string name="noaccountidspecified">"No account id specified "</string>
+<string name="wrongformat">"Wrong format "</string>
+<string name="noapplisteningto">"No app listening to "</string>
+<string name="secret">api_secret</string>
+<string name="withoutsaving">Leave without saving?</string>
+<string name="active">Active</string>
+<string name="usessl">Use SSL</string>
+<string name="fullchain">Full Chain</string>
+
+	<string name="privatekey">Private Key</string>
+<string name="localonly">Local only</string>
+<string name="toolongsecret">: api_secret too long. max=</string>
+<string name="invalidport">" invalid port number"</string>
+<string name="newsecret">"new api_secret: "</string>
+<string name="newport">"new port ="</string>
+<string name="webserver">Web server</string>
+<string name="treatments">Give Amounts</string>
+<string name="android13">Android</string>
+    <string name="wentwrong">Something went wrong</string>
+    <string name="dosis">" dose "</string>
+    <string name="doses">" doses "</string>
+ <string name="penfailed">Failed to read insulin pen. Please try again.</string>
+ <string name="changeinsulin">"Change insulin type to "</string>
+    <string name="type">"Type: "</string>
+    <string name="dosesprior">Only add doses from after:</string>
+    <string name="modify">Modify</string>
+    <string name="notsynced">Not synced</string>
+ <string name="lossdata">Setting to defaults can result in loss of data.</string>
+ <string name="defaults">Defaults</string>
+    <string name="notify">Notify</string>
+ <string name="separate">Separate</string>
+    <string name="librecurrent">Immediate</string>
+    <string name="speed">Speed</string>
+ <string name="pitch">Pitch</string>
+ <string name="talker">Voice</string>
+ <string name="secondsbetween">Seconds between</string>
+ <string name="test">Test</string>
+ <string name="streamhistory">Bluetooth History</string>
+ <string name="libreisviewed">Spy views</string>
+ <string name="novalue">No value</string>
+ <string name="talk">Talk</string>
+ <string name="watches">Watch</string>
+ <string name="menus">Menus</string>
+ <string name="system_ui">System UI</string>
+ <string name="sensor">Sensor</string>
+ <string name="settings">Settings</string>
+ <string name="aboutname">About</string>
+ <string name="export">Export</string>
+ <string name="mirror">Mirror</string>
+ <string name="new_amount">New Amount</string>
+ <string name="list">List</string>
+ <string name="statistics">Statistics</string>
+ <string name="floatname">Float</string>
+ <string name="last_scan">Last Scan</string>
+    <string name="date">Date</string>
+ <string name="day_back">Day back</string>
+ <string name="day_later">Day later</string>
+ <string name="week_back">Week back</string>
+ <string name="week_later">Week later</string>
+ <string name="talk_touch">Talk touch</string>
+ <string name="speakmessages">Speak messages</string>
+ <string name="speakalarms">Speak alarms</string>
+ <string name="speakglucose">Speak glucose</string>
+    <string name="notfound">Not found</string>
+ <string name="no_ringtone_picker_found">No Ringtone Picker found</string>
+ <string name="can_t_play">"Can't play "</string>
+ <string name="seconds">" seconds"</string>
+ <string name="duration_can_t_be_negative">"Duration can't be negative: "</string>
+ <string name="too_large_maximum_65535">" too large, maximum=65535, "</string>
+ <string name="too_large">" too large"</string>
+ <string name="can_t_use_specification">Can\'t use specification</string>
+ <string name="turn_on_nearby_devices_permission">Turn on NEARBY DEVICES permission</string>
+    <string name="enable_bluetooth">Enable Bluetooth</string>
+ <string name="turn_on_location_permission">Turn on Location permission</string>
+ <string name="bluetooth_is_turned_off">Bluetooth is turned off</string>
+ <string name="allsentnoreceive">When everything is sent to a host, \"Receive from\" should be turned off.</string>
+ <string name="nomirrorport">The port number should be different from the mirror port</string>
+ <string name="nohttpport">The port number should be different from the http port</string>
+ <string name="httpportxdripwarning">The web server only works with xDrip watch apps when the HTTP port is 17580.</string>
+<string name="ready_in">" ready in "</string>
+<string name="ready_for_use">Sensor ready for use</string>
+<string name="endstime">" ends at this time"</string>
+<string name="triednothing">Tried nothing</string>
+<string name="success">Success</string>
+<string name="resendwarning">All data will be sent again which takes time and can have consequences for Libreview and Kerfstok</string>
+<string name="parseip">Error parsing IP</string>
+<string name="toomanyhosts">Maximal number of hosts exceeded</string>
+<string name="senthosts">Juggluco sends to maximal 6 hosts</string>
+    <string name="hostname">Hostname</string>
+   <string name="clampnow">Now clamp</string>
+    <string name="sendfrom">"Send from: "</string>
+ <string name="changestartbutton">Change start</string>
+ <string name="floatjuggluco">Above</string>
+ <string name="uploader">Uploader</string>
+ <string name="upload">Upload</string>
+ <string name="sibionics">Sibionics</string>
+ <string name="mmolL">mmol/L</string>
+ <string name="mgdL">mg/dL</string>
+ <string name="interval">Interval</string>
+ <string name="off">Off</string>
+ <string name="shortoff">Off</string>
+ <string name="streamingenabled">" Streaming enabled"</string>
+ <string name="streamingnotenabled">" Streaming not enabled"</string>
+    <string name="everSensebroadcast">EverSense Broadcast</string>
+ <string name="threshold">Threshold</string>
+ <string name="untouchablequestion">Make floating glucose untouchable?</string>
+
+ <string name="hour12">12h</string>
+<string name="complications">Complications</string>
+    <string name="colors_style_setting_description">Watchface color</string>
+
+   <string name="glucosenumbercomplicationlabel">Glucose value</string>
+   <string name="glucosearrowcomplicationlabel">Glucose arrow</string>
+   <string name="glucosearrowvaluecomplicationlabel">Value + arrow</string>
+ <string name="glucosevalueiconcomplicationlabel">Glucose Value small</string>
+ <string name="glucosearrowiconcomplicationlabel">Glucose Arrow small</string>
+ <string name="glucoseshortcomplicationlabel">Value + arrow small</string>
+
+   <string name="text">Text</string>
+   <string name="arrow">Arrow</string>
+   <string name="notalldata">WARNING: “Receive from” not set, but some data types are not sent.</string>
+  <string name="libresetalllabels">First specify for each label what should be done with it.</string>
+   <string name="photo">Photo</string>
+   <string name="photomessage">Scan the data matrix of a Dexcom G7/ONE+ or Sibionics GS1 sensor or the mirror QR code.</string>
+   <string name="exchanges">Exchange data</string>
+   <string name="dexfuture">Predict (Dexcom)</string>
+   <string name="initializing">Initializing</string> 
+   <string name="startjuggluco">Juggluco running on phone?\n\nWIFI and Bluetooth enabled?</string> 
+   <string name="connected">Connected!</string> 
+   <string name="useclose">Close button</string> 
+   <string name="alarmclock">\u23F0</string> 
+   <string name="filesize">File size</string> 
+   <string name="logging">Logging</string> 
+    <string name="aspart">Insulin Aspart/NovoRapid/NovoLog</string>
+    <string name="fiasp">Fiasp</string>
+    <string name="lispro">Insulin Lispro/Humalog</string>
+    <string name="urli">URLi/Lyumjev/insulin lispro-aabc</string>
+    <string name="glulisine">Insulin Glulisine/Apidra</string>
+    <string name="humaninsulin">Human Insulin/Humulin R/Novolin R</string>
+    <string name="afrezza">Afrezza</string>
+    <string name="not">Not</string>
+    <string name="eusibionics">EU Sibionics - com.sisensing.sijoy</string>
+    <string name="chsibionics">Chinese Sibionics - com.sisensing.sisensingcgm</string>
+    <string name="hematonix">Hematonix - com.sisensing.rusibionics</string>
+    <string name="sibionics2">Sibionics 2/Split - com.sisensing.eco</string>
+    <string name="datapresent">"Data present: "</string>
+    <string name="overwrite">Overwrite?</string>
+    <string name="autoqr">Auto QR</string>
+    
+    <string name="googlescan">Google scan</string>
+    <string name="usedweight">WARNING: weight (%.1f) not 0</string>
+
+ <string name="verylowglucose">" Very LOW glucose!"</string>
+ <string name="veryhighglucose">" Very HIGH glucose!"</string>
+
+ <string name="verylowglucoseshort">" Very LOW!"</string>
+ <string name="veryhighglucoseshort">" Very HIGH!"</string>
+
+ <string name="prelowglucose">" Soon LOW glucose!"</string>
+ <string name="prehighglucose">" Soon HIGH glucose!"</string>
+
+ <string name="verylowglucosealarm">Very low glucose alarm</string>
+ <string name="veryhighglucosealarm">Very high glucose alarm</string>
+
+ <string name="prelowglucosealarm">Alarm when soon below</string>
+ <string name="prehighglucosealarm">Alarm when soon above</string>
+    <string name="schedules">Schedules</string>
+    <string name="profile">"Profile "</string>
+ <string name="lossofsignal">Loss of signal</string>
+ <string name="valuenotification">Value notification</string>
+ <string name="nothing"></string>
+ <string name="scantranstitle">Scan TRANSMITTER data matrix</string>
+ <string name="scantransmessage">Sibionics 2 sensor data matrix successfully scanned. \nScan now the transmitter data matrix.</string>
+ <string name="mirrorscansucces">Successfully added connection to left middle menu→Mirror.</string>
+ <string name="resettitle">Reset</string>
+ <string name="resetmessage">Clears transmitter memory. Should be pressed before using a new sensor in an already used transmitter.</string>
+ <string name="nolibrelink">Use the EverSense Broadcast instead. See help.</string>
+ <string name="calibration">Calibration</string>
+ <string name="exclude">Exclude</string>
+ <string name="calibratepast">Apply to past</string>
+ <string name="bloodvar">Blood glucose:</string>
+ <string name="calibrate_a">Change slope</string>
+ <string name="calibrated">Calibrated</string>
+ <string name="delete_calibration">Delete calibration?</string>
+ <string name="hide">Hide</string>
+ <string name="sensorstreamed"></string>
+ <string name="sensornotstreamed">Nothing yet</string>
+ <string name="calibrations">Calibrations</string>
+ <string name="allvalues">All values</string>
+ <string name="writedown">Write down!</string>
+ <string name="switchtowatch">Switch</string>
+ <string name="last">"Last: "</string>
+ <string name="bloodafter">"Only add glucose readings from after: "</string>
+ <string name="specifyblood">"First select the label for blood glucose"</string>
+ <string name="meterlist">"Glucose Meters"</string>
+ <string name="finddevices">"Find devices"</string>
+ <string name="nonewdata">"No new data"</string>
+ <string name="newdata">"New data"</string>
+<string name="isconnected">Connected</string> 
+<string name="isdisconnected">Disconnected</string> 
+<string name="phone">phone</string>
+ <string name="watch">watch</string>
+<string name="directsensor">Direct sensor-</string>
+<string name="enternums">Enter amounts on</string>
+<string name="connectionl">connection</string>
+<string name="disconnectsensor">Bug</string>
+<string name="internet">Internet</string>
+<string name="homenet">Local net</string>
+<string name="ICE">ICE</string>
+<string name="zero">0</string>
+<string name="one">1</string>
+<string name="icelabel">ICE label</string>
+<string name="username">Username</string>
+<string name="turnserver">Turn Server</string>
+ <string name="ICElabeltooshort">ERROR: ICE label must be at least 16 bytes.</string>
+    <string name="divorcename">Unpair</string>
+    <string name="divorcemessage">Allow sensor to connect to another phone or watch (instead of this one)?</string>
+    <string name="unpairsuccess">" Unpair successful"</string>
+    <string name="unpairfailed">" Unpair failed"</string>
+    <string name="warmup">Warmup {0}</string>
+    <string name="releasingsensor">Releasing sensor</string>
+    <string name="sensorreleased">Sensor released</string>
+    <string name="releasefailed">Release failed</string>
+    <string name="timedout">Timed out</string>
+    <string name="unpairing">"Unpairing "</string>
+    <string name="unpairingwatch">"Unpairing watch "</string>
+    <string name="failed">failed</string>
+    <string name="successful">successful</string>
+    <string name="use">Activate</string>
+    <string name="connecttosensor">Connecting to sensor…</string>
+    <string name="clear">Clear</string>
+    <string name="clearingmemory">Clearing sensor memory</string>
+    <string name="clearmessage">Restart sensor? Clearing sensor memory?</string>
+    <string name="clearing">"Clearing "</string>
+    <string name="clearsuccess">" Clear successful"</string>
+    <string name="clearfailed">" Clear failed"</string>
+    <string name="sensors">Sensors</string>
+    <string name="titlewebserverneed">Web server needed</string>
+    <string name="messagewebserverneed">Go to left menu->Settings->Exchange data->Web server to activate webserver</string>
+    <string name="nostreamvalues">No Stream values</string>
+    <string name="nohistoryvalues">No History values</string>
+    <string name="jugglucoupdate">Reading age</string>
+
+     <string name="retrieve">Retrieve from server</string>
+     <string name="wrongcode">Wrong QR code</string>
+     <string name="leave">Leave?</string>
+     <string name="id0message">ID should be different from 0</string>
+     <string name="emailnotused">Email password combination not used and will not be saved.</string>
+    <string name="connecttoserver">Connecting to server…</string>
+    <string name="retrievefailed">Retrieving account id failed</string>
+    <string name="themesname">Themes:</string>
+    <string name="buttonshape">Button shape</string>
+    <string name="radius">"Radius: "</string>
+    <string name="rectangle">Rectangle</string>
+    <string name="oval">Oval</string>
+    <string name="light">Light</string>
+    <string name="dark">Dark</string>
+    <string name="apply">Apply</string>
+
+    <string name="theme">Theme</string>
+    <string name="alarm">Alarm</string>
+    <string name="media">Media</string>
+    <string name="notification">Notification</string>
+    <string name="alarmis">Alarm is</string>
+    <string name="deletemeter">Remove meter information. Measurements will remain.</string>
+
+    <!-- Web server additions file manager -->
+    <string name="webuploadpages">Upload web pages</string>
+    <string name="webuploadfiles">Upload files</string>
+    <string name="webuploaddirectory">Upload directory</string>
+    <string name="webup">Up</string>
+    <string name="webcantaccessdirectory">"Can't access %1$s directory"</string>
+    <string name="webcantcreatedirectory">"Can't create %1$s"</string>
+    <string name="webcantopenfileselector">"Can't open file selector"</string>
+    <string name="webcantopendirectoryselector">"Can't open directory selector"</string>
+    <string name="webinvaliddirectory">Invalid %1$s directory</string>
+    <string name="webuploadingfiles">Uploading files…</string>
+    <string name="webuploadingdirectory">Uploading directory…</string>
+    <string name="webuploadresult">Files uploaded: %1$d; directories: %2$d; failed: %3$d</string>
+    <string name="webdeletefilequestion">Delete file \"%1$s\"?</string>
+    <string name="webdeletedirectoryquestion">Delete directory \"%1$s\" and everything in it?</string>
+    <string name="webdeleting">Deleting %1$s…</string>
+    <string name="webdeleted">%1$s deleted</string>
+    <string name="webdeletefailed">"Couldn't delete %1$s"</string>
+    <string name="webdirectoryempty">This directory is empty</string>
+    <string name="webdirectoryentry">[dir] %1$s</string>
+
+    <string name="autorotate">Auto-rotate</string>
+    <string name="rotateText">Rotate text</string>
+
+    <string name="mirror_transport">Connection method:</string>
+    <string name="transport_automatic">Automatic</string>
+    <string name="transport_tcp">TCP/IP</string>
+    <string name="transport_bluetooth">Direct BLE</string>
+    <string name="transport_messages">Messages</string>
+    <string name="transport_needs_label">Direct Bluetooth and Messages need a connection label</string>
+    <string name="transport_needs_password">Direct Bluetooth needs a mirror password</string>
+     <string name="via_garmin">Garmin Connect</string>
+     <string name="use_for_numbers">Numbers</string>
+
+    <!-- Garmin status: placeholders hold device names, timestamps or status text. -->
+    <string name="garmin_watch_app_id">Garmin Watch app ID:</string>
+    <string name="garmin_app_kerfstok">Kerfstok</string>
+    <string name="garmin_app_libre2">Libre 2 Kerfstok</string>
+    <string name="garmin_app_libre3">Libre 3 Kerfstok</string>
+    <string name="garmin_app_device_row">%1$s - %2$s - %3$s</string>
+    <string name="garmin_app_unconfirmed">%1$s (installation unconfirmed)</string>
+    <string name="garmin_app_sensor_assigned">Choose Phone for the current Kerfstok app before switching apps.</string>
+    <string name="garmin_libre2_open_app">Open Libre 2 Kerfstok on the selected watch and keep it nearby.</string>
+    <string name="garmin_libre2_backend_required">Libre 2 handoff requires Juggluco with the independent native Libre 2 backend.</string>
+    <string name="garmin_libre2_need_sensor">Scan the Libre 2 sensor with Juggluco and wait for a Bluetooth reading before transferring it.</string>
+    <string name="garmin_libre2_busy">The watch already has a Libre 2 assignment. Return that sensor to its phone first.</string>
+    <string name="garmin_libre2_other_watch">Another Garmin watch has the Libre 2 assignment. Select that watch to return the sensor to the phone.</string>
+    <string name="garmin_libre2_release_libre3">Return the Libre 3 sensor to the phone on this watch before assigning a Libre 2.</string>
+    <string name="garmin_libre2_provisioning">Sending setup for %1$s. Keep Libre 2 Kerfstok open.</string>
+    <string name="garmin_libre2_assigned">%1$s is assigned to this watch.</string>
+    <string name="garmin_libre2_releasing">Waiting for the watch to release %1$s. Keep Libre 2 Kerfstok open.</string>
+    <string name="garmin_app_id_button" translatable="false">ID</string>
+    <string name="garmin_id_length">ID should be 32 characters long (now %1$d)</string>
+    <string name="garmin_id_change_failed">Changing ID failed</string>
+    <string name="garmin_select_device">Select a Garmin device first</string>
+    <string name="garmin_already_numbers_device">%1$s is already the numbers device</string>
+    <string name="garmin_change_numbers_title">Change numbers device?</string>
+    <string name="garmin_change_numbers_message">Change the numbers device from %1$s to %2$s?\n\nThis can cause a large synchronization of stored numbers. The previous device can no longer be used to enter numbers.</string>
+    <string name="garmin_change">Change</string>
+    <string name="garmin_no_device">No Garmin device</string>
+    <string name="garmin_connect" translatable="false">Garmin Connect</string>
+    <string name="garmin_none">None</string>
+
+    <string name="garmin_device_row">%1$s - %2$s</string>
+    <string name="garmin_connection_status">%1$s</string>
+    <string name="garmin_kerfstok_status">Kerfstok: %1$s</string>
+    <string name="garmin_last_confirmed_reply">Last confirmed reply: %1$s</string>
+    <string name="garmin_glucose_confirmed">Glucose confirmed: %1$s</string>
+    <string name="garmin_glucose_sample">Glucose sample: %1$s</string>
+    <string name="garmin_glucose_ack">Glucose ACK: %1$s</string>
+    <string name="garmin_ack_timestamped">Timestamped</string>
+    <string name="garmin_ack_legacy">Legacy</string>
+    <string name="garmin_last_sent">Last sent: %1$s</string>
+    <string name="garmin_last_received">Last received: %1$s</string>
+    <string name="garmin_transport_result">Transport result: %1$s</string>
+    <string name="garmin_last_error">Last error: %1$s</string>
+    <string name="garmin_status_unknown">Unknown communication state</string>
+    <string name="garmin_status_closed">Kerfstok closed</string>
+    <string name="garmin_status_recovering">Recovering communication</string>
+    <string name="garmin_status_error">Communication error</string>
+    <string name="garmin_status_connecting">Connecting</string>
+    <string name="garmin_status_waiting_start">Waiting for Kerfstok START</string>
+    <string name="garmin_status_not_ready">Connected; Kerfstok not yet ready</string>
+    <string name="garmin_status_waiting_glucose">Waiting for glucose acknowledgement</string>
+    <string name="garmin_status_waiting_history">Waiting for history acknowledgement</string>
+    <string name="garmin_status_confirmed">Two-way communication confirmed</string>
+    <string name="garmin_status_receiving">Receiving; replies not yet confirmed</string>
+    <string name="garmin_status_sending">Sending; replies not yet confirmed</string>
+    <string name="garmin_status_unconfirmed">Connected; communication not yet confirmed</string>
+    <string name="garmin_transfer_failed">Transfer failed</string>
+    <string name="garmin_invalid_device">Invalid device</string>
+    <string name="garmin_invalid_format">Invalid message format</string>
+    <string name="garmin_message_too_large">Message too large</string>
+    <string name="garmin_unsupported_type">Unsupported message type</string>
+    <string name="garmin_unknown_failure">Unknown failure</string>
+    <string name="garmin_no_start_ack">No Kerfstok START acknowledgement</string>
+    <string name="garmin_no_glucose_ack">No glucose acknowledgement</string>
+
+    <string name="garmin_libre3_no_active_sensor">No active Libre 3 sensor</string>
+    <string name="garmin_libre3_multiple_sensors">More than one Libre 3 sensor is active</string>
+    <string name="garmin_libre3_not_authorized">Libre 3 is not fully authorized yet</string>
+    <string name="garmin_libre3_find_failed">Can\'t find the active Libre 3 sensor</string>
+   
+    <string name="garmin_libre3_backfill_send_failed">Can\'t send Libre 3 backfill position to Garmin</string>
+
+ <string name="delay_can_t_be_negative">"Delay can't be negative: "</string>
+ <string name="too_large_maximum_4095">" too large, maximum=4095, "</string>
+    <string name="garmin_alarm_alert">Alert</string>
+    <string name="garmin_alarm_sound_update">Update Kerfstok on this watch to use alarm sounds. Vibration settings can still be saved.</string>
+    <string name="garmin_alarm_sound_unavailable">This watch does not support alarm tones.</string>
+    <string name="garmin_alarm_sound_supported">Sound can be enabled independently of vibration.</string>
+    <string name="garmin_alarm_sound_unknown">Open Libre3 Kerfstok on the connected watch to check sound support. Sound choices can be saved now.</string>
+    <string name="garmin_alarm_tone">Tone</string>
+    <string name="garmin_alarm_outputs_update">Update Kerfstok on this watch for independent vibration settings and alarms on each new glucose value when minutes deactivated is zero.</string>
+    <string name="garmin_alarm_vibration_unavailable">This watch does not support vibration.</string>
+    <string name="garmin_alarm_vibration_supported">Vibration can be enabled independently of sound.</string>
+    <string name="garmin_alarm_vibration_unknown">Open Libre3 Kerfstok on the connected watch to check vibration support. Choices can be saved now.</string>
+    <!-- Positions are Garmin Attention.TONE_* IDs (0 through 18), not display order. -->
+    <string-array name="garmin_alarm_tones">
+        <item>Key</item>
+        <item>Start</item>
+        <item>Stop</item>
+        <item>Message</item>
+        <item>High alert</item>
+        <item>Low alert</item>
+        <item>Loud beep</item>
+        <item>Interval alert</item>
+        <item>Alarm</item>
+        <item>Reset</item>
+        <item>Lap</item>
+        <item>Canary</item>
+        <item>Time alert</item>
+        <item>Distance alert</item>
+        <item>Failure</item>
+        <item>Success</item>
+        <item>Power</item>
+        <item>Low battery</item>
+        <item>Error</item>
+    </string-array>
+    <string name="garmin_alarm_vibration">Vibration</string>
+    <string name="garmin_alarm_saved">Saved on watch</string>
+    <string name="garmin_alarm_waiting">Saved on phone; waiting for watch</string>
+    <string name="garmin_alarm_open">Open the updated Libre3 Kerfstok app to apply these settings.</string>
+    <string name="garmin_alarm_save_failed">Could not save alarm settings. Please try again.</string>
+    <string name="garmin_alarm_invalid">Check the values: low must be below high; missing-value delay 1–4095 minutes, repeat 0–4095 minutes, duration 0–65535 seconds.</string>
+    <string name="garmin_alarm_newer">The watch has newer alarm settings. Saving here replaces them.</string>
+
+
+    <string name="clarity_login_instructions">Sign in on Dexcom\'s page with your account email or username and password.</string>
+    <string name="clarity_login_country">2-letter country code</string>
+    <string name="clarity_sign_in">Sign in to Dexcom</string>
+    <string name="clarity_login_finish_pending">Finish pending sign-in</string>
+    <string name="clarity_login_tls_error">Dexcom\'s secure connection could not be verified.</string>
+    <string name="clarity_login_load_error">Could not load Dexcom\'s sign-in page.</string>
+    <string name="clarity_login_http_error">Dexcom\'s sign-in page returned HTTP %1$d.</string>
+    <string name="clarity_login_destination_error">The sign-in page requested an unsupported destination.</string>
+    <string name="clarity_login_start_error">Cannot start Dexcom sign-in.</string>
+    <string name="clarity_login_in_progress">A sign-in is still completing. Wait, then try Finish pending sign-in.</string>
+    <string name="clarity_login_completing">Completing Dexcom sign-in…</string>
+    <string name="clarity_login_complete_error">Cannot complete Dexcom sign-in.</string>
+    <string name="clarity_login_retry_error">%1$s\nIf credentials were accepted, try Finish pending sign-in; otherwise sign in again.</string>
+    <string name="clarity_last_ack">Last acknowledgment: %1$s</string>
+    <string name="clarity_ack_count">Sensor glucose acknowledged: %1$d</string>
+    <string name="clarity_ack_latest">Latest acknowledged reading: %1$s</string>
+    <string name="clarity_pending_glucose">Pending glucose: %1$d, %2$s to %3$s</string>
+    <string name="clarity_read_settings_error">Cannot read Clarity settings</string>
+    <string name="clarity_send_enabled">Send to Clarity</string>
+    <string name="clarity_use_history">Use Libre 3 history</string>
+    <string name="clarity_start_date">Start: %1$s</string>
+    <string name="clarity_change_start_title">Change Clarity start date?</string>
+    <string name="clarity_change_start_message">Use %1$s? An earlier date sends eligible older data that has not been acknowledged. A later date skips unsent older data. Acknowledged data and pending batches are kept; this does not erase or reset Clarity history.\n\nPress Save on the Clarity screen to apply.</string>
+    <string name="clarity_categories">Categories</string>
+    <string name="clarity_save_settings_error">Cannot save Clarity settings</string>
+    <string name="clarity_category_choose">Choose a category</string>
+    <string name="clarity_category_fast">Fast insulin</string>
+    <string name="clarity_category_long">Long insulin</string>
+    <string name="clarity_category_carbs">Carbohydrate</string>
+    <string name="clarity_category_comment">Comment</string>
+    <string name="clarity_category_not">Not (do not send)</string>
+    <string name="clarity_category_blood">Glucose measurement</string>
+    <string name="clarity_read_labels_error">Cannot read labels; reopen Categories</string>
+    <string name="clarity_category_label">%1$s: %2$s</string>
+    <string name="clarity_category_carbs_weight">%1$s (×%2$s g)</string>
+    <string name="clarity_change_blood_first">First change the glucose measurement category of %1$s</string>
+    <string name="clarity_grams_per_unit">Grams per unit: %1$s</string>
+    <string name="clarity_positive_number">Enter a positive number</string>
+    <string name="clarity_labels_changed">Labels changed; reopen Categories</string>
+    <string name="clarity_save_categories_error">Cannot save categories</string>
+    <string name="clarity_login_success">Signed in. Use Back to return to Clarity settings.</string>
+
+    <string name="dexcomG7NFCtitle">Photo</string>
+    <string name="dexcomG7NFCmessage">The data matrix on the applicator of Dexcom G7/ONE+ sensors should be scanned with left menu->Photo</string>
+
+
+</resources>
+

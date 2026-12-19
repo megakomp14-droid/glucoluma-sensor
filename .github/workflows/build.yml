@@ -1,0 +1,37 @@
+name: Build GlucoLuma Sensor
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: android-actions/setup-android@v3
+      - name: Install NDK and CMake used by the project
+        run: |
+          yes | sdkmanager --licenses > /dev/null
+          sdkmanager "platforms;android-36" "ndk;30.0.16248370" "cmake;4.1.2"
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
+          echo "cmake.dir=$ANDROID_SDK_ROOT/cmake/4.1.2" >> local.properties
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build phone APK (Libre 2/3, Dexcom, without SIBIONICS libraries)
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon --stacktrace assembleMobileLibre3NosiDexGoogleRelease -Pabi=arm64-v8a
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: GlucoLuma-Sensor-apk
+          path: Common/build/outputs/apk/**/*.apk
+          if-no-files-found: warn
