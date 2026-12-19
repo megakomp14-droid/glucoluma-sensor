@@ -91,11 +91,6 @@
             android:foregroundServiceType="connectedDevice" />
             -->
         <activity
-            android:name=".glucoluma.GlucoLumaHomeActivity"
-            android:exported="false"
-            android:launchMode="singleTop"
-            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
-        <activity
             android:name=".glucoluma.GlucoLumaMenuActivity"
             android:exported="false"
             android:theme="@android:style/Theme.Material.Light.NoActionBar" />

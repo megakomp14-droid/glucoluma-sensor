@@ -960,7 +960,7 @@ static boolean tocalendarapp=false;
     protected void onResume() {
     if(doLog) {Log.i(LOG_ID,"onResume");};;
     super.onResume();
-    if(!isWearable) tk.glucodata.glucoluma.EngineMode.onResume(this);
+    if(!isWearable) tk.glucodata.glucoluma.HomeOverlay.onResume(this);
     if(!isWearable && Build.VERSION.SDK_INT>=28) ActivityHealth.onResume(this);
     if(curve!=null) {
         if(!curve.waitnfc) {
@@ -1107,6 +1107,7 @@ synchronized void   startnfc(Tag tag) {
     if(nu<nexttime)
         return;
     nexttime=nu+1000*5;
+    if(!isWearable) tk.glucodata.glucoluma.HomeOverlay.onScan(this);
 
     runOnUiThread( ()-> {
         if (curve != null) {
@@ -1283,7 +1284,7 @@ void activateresult(boolean res) {
     }
 @Override
 protected void onStop() {
-    if(!isWearable) tk.glucodata.glucoluma.EngineMode.onStop(this);
+    if(!isWearable) tk.glucodata.glucoluma.HomeOverlay.onStop(this);
     {if(doLog) {Log.i(LOG_ID,"onStop");};};
     super.onStop();
     active=false;

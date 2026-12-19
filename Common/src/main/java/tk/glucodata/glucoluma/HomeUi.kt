@@ -8,10 +8,8 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import androidx.compose.ui.platform.ComposeView
 import android.provider.Settings
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -62,55 +60,33 @@ import tk.glucodata.glucoluma.ui.Thresholds
 import tk.glucodata.glucoluma.ui.Zone
 
 /**
- * The GlucoLuma home screen shown on top of the Juggluco engine.
- * The engine screen underneath is opened only through [EngineMode].
+ * The GlucoLuma home screen. It lives inside the engine's own window, as its top
+ * layer, so the sensor engine keeps working underneath: holding a Libre to the
+ * phone reads it straight from this screen and the camera opens from here too.
  */
-class GlucoLumaHomeActivity : ComponentActivity() {
-    companion object {
-        private const val PREFS = "glucoluma"
-
-        fun isEnabled(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("home", true)
-        fun setEnabled(c: Context, on: Boolean) {
-            c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("home", on).apply()
-        }
-
-        @JvmStatic
-        fun maybeShow(activity: Activity) {
-            if (isEnabled(activity)) activity.startActivity(Intent(activity, GlucoLumaHomeActivity::class.java))
-        }
-    }
-
-    private val settings = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        if (it.resultCode == RESULT_FIRST_USER) EngineMode.open(this, "settings")
-    }
-
+internal class HomeUi(private val activity: tk.glucodata.MainActivity) {
     /** Text for "share current reading", refreshed with every screen update. */
     private var shareText: String? = null
+    /** Shown for a few seconds after a sensor was touched to the phone. */
+    var scanAt by mutableLongStateOf(0L)
+    /** The "connect a sensor" panel. */
+    var connectOpen by mutableStateOf(false)
 
-    private val menu = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        when (it.data?.getStringExtra(GlucoLumaMenuActivity.ACTION)) {
-            "sensor" -> EngineMode.open(this, "sensor")
-            "expert" -> EngineMode.open(this, "settings")
-            "share" -> share()
-            "exit" -> tk.glucodata.GlucoLumaExit.exit(this)
-        }
-    }
-
-    private fun share() {
+    fun share() {
         val text = shareText ?: Texts.get(GlucoLuma.language(), "waiting")
         runCatching {
-            startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
+            activity.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
         }
     }
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        // Back leaves the app running in the background instead of revealing the engine screen.
-        onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() { moveTaskToBack(true) }
-        })
+    fun view(): ComposeView = ComposeView(activity).apply {
         setContent {
-            LumaTheme(dark = isSystemInDarkTheme()) { Home() }
+            LumaTheme(dark = isSystemInDarkTheme()) {
+                androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
+                    Home()
+                    if (connectOpen) ConnectPanel(activity) { connectOpen = false }
+                }
+            }
         }
     }
 
@@ -132,7 +108,7 @@ class GlucoLumaHomeActivity : ComponentActivity() {
         var acking by remember { mutableStateOf(false) }
         LaunchedEffect(Unit) {
             while (true) {
-                chain = withContext(Dispatchers.IO) { Chain.state(this@GlucoLumaHomeActivity) }
+                chain = withContext(Dispatchers.IO) { Chain.state(activity) }
                 delay(30_000)
             }
         }
@@ -145,8 +121,8 @@ class GlucoLumaHomeActivity : ComponentActivity() {
         }
         LaunchedEffect(Unit) {
             while (true) {
-                if (GlucoLuma.isConfigured(this@GlucoLumaHomeActivity)) {
-                    val h = withContext(Dispatchers.IO) { SensorData.history(this@GlucoLumaHomeActivity) }
+                if (GlucoLuma.isConfigured(activity)) {
+                    val h = withContext(Dispatchers.IO) { SensorData.history(activity) }
                     if (h.isNotEmpty()) history = h
                 }
                 delay(60_000)
@@ -156,7 +132,7 @@ class GlucoLumaHomeActivity : ComponentActivity() {
         val readings = SensorData.merge(history, latest)
         var recheck by remember { mutableIntStateOf(0) }
         val issues = remember(now, latest, history, recheck) {
-            runCatching { Health.check(this@GlucoLumaHomeActivity, latest, history.lastOrNull(), now) }.getOrDefault(emptyList())
+            runCatching { Health.check(activity, latest, history.lastOrNull(), now) }.getOrDefault(emptyList())
         }
         val last = readings.lastOrNull()
         val stale = Analysis.isStale(last, now)
@@ -214,12 +190,12 @@ class GlucoLumaHomeActivity : ComponentActivity() {
                         Text("GlucoLuma Sensor", fontSize = 22.sp, fontWeight = FontWeight.Black, color = c.text)
                         Text(SensorData.sensorName()?.let { t("sensor") + " " + it } ?: t("noSensor"), fontSize = 13.sp, color = c.secondary)
                     }
-                    val email = GlucoLuma.email(this@GlucoLumaHomeActivity)
+                    val email = GlucoLuma.email(activity)
                     if (email != null) Pill("☁ " + t("cloudOn"), c.target) else Pill(t("cloudOff"), c.secondary)
                     Text(
                         "☰", fontSize = 26.sp, color = c.text,
                         modifier = Modifier.padding(start = 8.dp).clickable {
-                            menu.launch(Intent(this@GlucoLumaHomeActivity, GlucoLumaMenuActivity::class.java))
+                            activity.startActivity(Intent(activity, GlucoLumaMenuActivity::class.java))
                         }.padding(8.dp),
                     )
                 }
@@ -230,6 +206,16 @@ class GlucoLumaHomeActivity : ComponentActivity() {
                     problems > 0 -> Pill("⚠ " + t("needsAttention").replace("{n}", issues.size.toString()), c.low)
                     else -> Pill(t("tips").replace("{n}", issues.size.toString()), c.high)
                 }
+                LaunchedEffect(scanAt) {
+                    if (scanAt > 0) { delay(25_000); scanAt = 0L }
+                }
+                if (scanAt > 0) {
+                    Spacer(Modifier.height(12.dp))
+                    LumaCard {
+                        Text("📡 " + t("scanTitle"), fontSize = 18.sp, fontWeight = FontWeight.Black, color = c.accent)
+                        Text(t("scanBody"), fontSize = 14.sp, color = c.text, modifier = Modifier.padding(top = 4.dp))
+                    }
+                }
                 val ch = chain
                 if (ch != null && ch.active) {
                     Spacer(Modifier.height(12.dp))
@@ -239,8 +225,8 @@ class GlucoLumaHomeActivity : ComponentActivity() {
                         PrimaryButton(t("chainAck"), busy = acking) {
                             acking = true
                             Thread {
-                                val ok = Chain.acknowledge(this@GlucoLumaHomeActivity)
-                                runOnUiThread { acking = false; if (ok) chain = null }
+                                val ok = Chain.acknowledge(activity)
+                                activity.runOnUiThread { acking = false; if (ok) chain = null }
                             }.start()
                         }
                     }
@@ -275,7 +261,7 @@ class GlucoLumaHomeActivity : ComponentActivity() {
                     )
                     Text(t("chartHint"), fontSize = 12.sp, color = c.secondary, textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
-                    if (!GlucoLuma.isConfigured(this@GlucoLumaHomeActivity)) {
+                    if (!GlucoLuma.isConfigured(activity)) {
                         Text(t("historyNeedsCloud"), fontSize = 12.sp, color = c.secondary, modifier = Modifier.padding(top = 8.dp))
                     }
                 }
@@ -289,7 +275,7 @@ class GlucoLumaHomeActivity : ComponentActivity() {
                             Column(Modifier.fillMaxWidth().padding(top = 10.dp)) {
                                 Text(t("h_${issue.key}_title").replace("{n}", issue.minutes.toString()), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = color)
                                 Text(t("h_${issue.key}_body"), fontSize = 13.sp, color = c.secondary)
-                                TextLink(t("fix")) { issue.fix(this@GlucoLumaHomeActivity); recheck++ }
+                                TextLink(t("fix")) { issue.fix(activity); recheck++ }
                             }
                         }
                     }
@@ -299,13 +285,13 @@ class GlucoLumaHomeActivity : ComponentActivity() {
                 LumaCard {
                     Caption(t("actions"), c.accent)
                     Spacer(Modifier.height(6.dp))
-                    ActionRow(t("connectSensor"), t("connectSensorHint")) { EngineMode.open(this@GlucoLumaHomeActivity, "sensor") }
+                    ActionRow(t("connectSensor"), t("connectSensorHint")) { ConnectSheet.open(activity) }
                     ActionRow(t("settings"), t("settingsHint")) {
-                        settings.launch(Intent(this@GlucoLumaHomeActivity, GlucoLumaSettingsActivity::class.java))
+                        activity.startActivity(Intent(activity, GlucoLumaSettingsActivity::class.java))
                     }
-                    ActionRow(t("family"), t("familyHint")) { GlucoLuma.open(this@GlucoLumaHomeActivity) }
+                    ActionRow(t("family"), t("familyHint")) { GlucoLuma.open(activity) }
                     ActionRow(t("battery"), t("batteryHint")) {
-                        runCatching { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+                        runCatching { activity.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
                     }
                 }
                 Spacer(Modifier.height(16.dp))

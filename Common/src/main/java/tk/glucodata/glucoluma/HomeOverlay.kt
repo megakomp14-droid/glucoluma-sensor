@@ -1,0 +1,133 @@
+/*
+ * GlucoLuma Sensor — based on Juggluco by Jaap Korthals Altes.
+ * Copyright (C) 2026 CWLL «SC.MEGAKOMP». GPL-3.0-or-later.
+ */
+package tk.glucodata.glucoluma
+
+import android.app.AlertDialog
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.TextView
+import androidx.activity.OnBackPressedCallback
+import tk.glucodata.GlucoLumaEngine
+import tk.glucodata.MainActivity
+
+/**
+ * Puts the GlucoLuma screen on top of the engine inside the engine's own window and
+ * decides what Back does. The old engine screen is only revealed on purpose, from
+ * "Expert settings" / "Other ways to connect", with a "← GlucoLuma" button to return.
+ */
+object HomeOverlay {
+    private const val TAG = "glucolumaHome"
+    private const val BUTTON = "glucolumaReturn"
+    private const val AWAY_MS = 3 * 60_000L
+
+    /** Set by the menu and settings screens; handled when the main window comes back. */
+    @JvmStatic var pendingAction: String? = null
+
+    private var ui: HomeUi? = null
+    private var layer: View? = null
+    private var owner: MainActivity? = null
+    private var engineOpen = false
+    private var stoppedAt = 0L
+
+    private fun attach(a: MainActivity) {
+        val root = a.findViewById<ViewGroup>(android.R.id.content) ?: return
+        if (owner === a && layer != null && layer!!.parent != null) return
+        val home = HomeUi(a)
+        // A clickable frame swallows touches the screen doesn't use, so nothing reaches the engine below.
+        val frame = FrameLayout(a).apply {
+            tag = TAG
+            isClickable = true
+            isFocusable = true
+            setBackgroundColor(Color.TRANSPARENT)
+            addView(home.view(), FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        }
+        a.addContentView(frame, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        ui = home; layer = frame; owner = a
+        a.onBackPressedDispatcher.addCallback(a, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() = back(a)
+        })
+    }
+
+    private fun back(a: MainActivity) {
+        val home = ui
+        when {
+            home != null && home.connectOpen -> home.connectOpen = false
+            // An engine panel stacked above us closes first.
+            GlucoLumaEngine.openPanels() > 0 -> GlucoLumaEngine.back(a)
+            engineOpen -> if (!GlucoLumaEngine.back(a)) closeEngine(a)
+            else -> a.moveTaskToBack(true)
+        }
+    }
+
+    /** From MainActivity.onResume. */
+    @JvmStatic
+    fun onResume(a: MainActivity) {
+        if (!GlucoLuma.done(a)) return
+        attach(a)
+        if (engineOpen && stoppedAt > 0 && System.currentTimeMillis() - stoppedAt > AWAY_MS) engineOpen = false
+        stoppedAt = 0L
+        render(a)
+        pendingAction?.let { pendingAction = null; handle(a, it) }
+    }
+
+    /** From MainActivity.onStop. */
+    @JvmStatic
+    fun onStop(a: MainActivity) { stoppedAt = System.currentTimeMillis() }
+
+    /** From MainActivity when a sensor touches the phone (NFC). */
+    @JvmStatic
+    fun onScan(a: MainActivity) {
+        a.runOnUiThread { ui?.scanAt = System.currentTimeMillis() }
+    }
+
+    fun handle(a: MainActivity, action: String) {
+        when (action) {
+            "sensor" -> ui?.connectOpen = true
+            "expert" -> openEngine(a, "settings")
+            "share" -> ui?.share()
+            "exit" -> tk.glucodata.GlucoLumaExit.exit(a)
+        }
+    }
+
+    /** Explains what comes next, then reveals the engine screen. */
+    fun openEngine(a: MainActivity, purpose: String) {
+        val lang = GlucoLuma.language()
+        fun t(k: String) = Texts.get(lang, k)
+        AlertDialog.Builder(a)
+            .setTitle(t(if (purpose == "sensor") "engSensorTitle" else "engSettingsTitle"))
+            .setMessage(t(if (purpose == "sensor") "engSensorBody" else "engSettingsBody") + "\n\n" + t("engReturn"))
+            .setPositiveButton(t("engGo")) { _, _ -> engineOpen = true; render(a) }
+            .setNegativeButton(t("engCancel"), null)
+            .show()
+    }
+
+    fun closeEngine(a: MainActivity) { engineOpen = false; render(a) }
+
+    private fun render(a: MainActivity) {
+        layer?.visibility = if (engineOpen) View.GONE else View.VISIBLE
+        val root = a.window?.decorView as? ViewGroup ?: return
+        val existing = root.findViewWithTag<View>(BUTTON)
+        if (!engineOpen) { existing?.let { root.removeView(it) }; return }
+        if (existing != null) return
+        val d = a.resources.displayMetrics.density
+        val button = TextView(a).apply {
+            tag = BUTTON
+            text = "←  GlucoLuma"
+            textSize = 16f
+            setTextColor(Color.WHITE)
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setPadding((20 * d).toInt(), (12 * d).toInt(), (22 * d).toInt(), (12 * d).toInt())
+            background = GradientDrawable().apply { cornerRadius = 28 * d; setColor(Color.parseColor("#E61E8C78")) }
+            elevation = 8 * d
+            setOnClickListener { closeEngine(a) }
+        }
+        root.addView(button, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+            Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = (56 * d).toInt() })
+    }
+}

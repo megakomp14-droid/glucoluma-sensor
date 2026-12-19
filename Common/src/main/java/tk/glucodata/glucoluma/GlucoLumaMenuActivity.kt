@@ -56,7 +56,7 @@ class GlucoLumaMenuActivity : ComponentActivity() {
     private fun t(k: String) = Texts.get(lang, k)
 
     private fun back(action: String) {
-        setResult(RESULT_OK, Intent().putExtra(ACTION, action)); finish()
+        HomeOverlay.pendingAction = action; finish()
     }
 
     private fun open(url: String) = runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }

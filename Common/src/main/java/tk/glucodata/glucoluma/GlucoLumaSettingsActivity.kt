@@ -84,7 +84,6 @@ class GlucoLumaSettingsActivity : ComponentActivity() {
         var lossOn by remember { mutableStateOf(runCatching { Natives.hasalarmloss() }.getOrDefault(true)) }
         var alarmLow by remember(unit) { mutableFloatStateOf(eng({ Natives.alarmlow() }, 70f)) }
         var alarmHigh by remember(unit) { mutableFloatStateOf(eng({ Natives.alarmhigh() }, 250f)) }
-        var homeOn by remember { mutableStateOf(GlucoLumaHomeActivity.isEnabled(this)) }
         var siLibs by remember { mutableStateOf(SiLibs.installed(this)) }
         var siMessage by remember { mutableStateOf<String?>(null) }
         var siBusy by remember { mutableStateOf(false) }
@@ -171,12 +170,11 @@ class GlucoLumaSettingsActivity : ComponentActivity() {
                         Text(t("batteryHint"), fontSize = 13.sp, color = c.secondary)
                     }
                 }
-                Toggle(t("homeOn"), homeOn) { homeOn = it; GlucoLumaHomeActivity.setEnabled(this@GlucoLumaSettingsActivity, it) }
             }
 
             PrimaryButton(t("done")) { finish() }
             TextLink(t("allSettings"), color = c.secondary) {
-                setResult(RESULT_FIRST_USER); finish()
+                HomeOverlay.pendingAction = "expert"; finish()
             }
             Spacer(Modifier.height(20.dp))
         }
