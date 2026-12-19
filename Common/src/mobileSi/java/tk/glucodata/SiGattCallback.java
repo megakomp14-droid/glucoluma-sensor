@@ -97,6 +97,7 @@ static int siNR=0;
             final String[] state = {"DISCONNECTED", "CONNECTING", "CONNECTED", "DISCONNECTING"};
             {if(doLog) {Log.i(LOG_ID, SerialNumber + " onConnectionStateChange, status:" + status + ", state: " + (newState < state.length ? state[newState] : newState));};};
         }
+        tk.glucodata.glucoluma.gs1.Gs1Accuracy.event(newState==BluetoothProfile.STATE_CONNECTED?"CONNECTED":(newState==BluetoothProfile.STATE_DISCONNECTED?"disconnected (status "+status+")":"state "+newState));
         if(newState == BluetoothProfile.STATE_CONNECTED) {
 				constatchange[0] = tim;
             if (!bluetoothGatt.discoverServices()) {
@@ -302,6 +303,8 @@ private void  sendtime() {
 private void   processchanged(byte[] value) {
    long timmsec=System.currentTimeMillis();
   tk.glucodata.glucoluma.gs1.Gs1Accuracy.onFrame(SerialNumber, value, timmsec);
+  if(value!=null&&!(value.length>=3&&value[0]==(byte)0xAA&&value[1]==(byte)0x55&&value[2]==(byte)0x09))
+      tk.glucodata.glucoluma.gs1.Gs1Accuracy.event("frame "+value.length+" bytes");
   long res=Natives.SIprocessData(dataptr, value,timmsec);
   if(res==10L) {
        tryer(()->writeReset());
@@ -371,6 +374,7 @@ private void   processchanged(byte[] value) {
           askvalues(blue);
       return;
       }
+   tk.glucodata.glucoluma.gs1.Gs1Accuracy.event("glucose "+((res & 0xFFFFFFFFL)/10)+" mg/dL");
    handleGlucoseResult(res,timmsec);
    tk.glucodata.glucoluma.gs1.Gs1Accuracy.onOfficial(SerialNumber, (int)(res & 0xFFFFFFFFL), timmsec);
    }
