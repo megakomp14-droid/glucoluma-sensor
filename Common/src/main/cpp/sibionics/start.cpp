@@ -208,6 +208,8 @@ extern std::string_view libdirname;
 #include "sibionics/json.hpp"
 #include <string>
 #include <unistd.h>
+#include <dirent.h>
+#include <vector>
 static std::string glSiLibError;
 void *openlib(std::string_view libname) {
     int liblen=libdirname.size();
@@ -225,20 +227,35 @@ void *openlib(std::string_view libname) {
     // GlucoLuma Sensor: the APK ships no SIBIONICS libraries. They may have been
     // copied on this phone, from an app the user installed, into files/silibs.
     constexpr const char gldir[]=FILESDIR "/silibs";
-    // Their own dependencies (C++ runtime) are not on our library path: load them first by
-    // full path, so the dynamic linker reuses them by soname.
+    // Their own dependencies (C++ runtime, struct2json, …) are not on our library path:
+    // load every copied library first by full path, several passes so that each finds
+    // the ones it needs already loaded; the dynamic linker then reuses them by soname.
     static bool deps=false;
     if(!deps) {
         deps=true;
-        for(const char *dep: {"/libc++_shared.so","/libCALCULATION.so"}) {
-            std::string own=std::string(libdirname)+dep;
-            if(access(own.c_str(),R_OK)==0) continue; // the app has its own copy
-            std::string dp=std::string(gldir)+dep;
-            if(access(dp.c_str(),R_OK)==0) {
-                if(!dlopen(dp.c_str(), RTLD_NOW|RTLD_GLOBAL)) {
-                    const char *e=dlerror();
-                    glSiLibError+=std::string("dep ")+dep+": "+(e?e:"?")+"\n";
+        std::vector<std::string> todo;
+        if(DIR *d=opendir(gldir)) {
+            while(struct dirent *e=readdir(d)) {
+                std::string n=e->d_name;
+                if(n.size()>3&&n.compare(n.size()-3,3,".so")==0) {
+                    std::string own=std::string(libdirname)+"/"+n;
+                    if(access(own.c_str(),R_OK)==0) continue; // the app has its own copy
+                    todo.push_back(std::string(gldir)+"/"+n);
                     }
+                }
+            closedir(d);
+            }
+        for(int pass=0;pass<8&&!todo.empty();pass++) {
+            std::vector<std::string> left;
+            for(auto &f:todo)
+                if(!dlopen(f.c_str(), RTLD_NOW|RTLD_GLOBAL)) left.push_back(f);
+            if(left.size()==todo.size()) break;
+            todo.swap(left);
+            }
+        for(auto &f:todo) {
+            if(!dlopen(f.c_str(), RTLD_NOW|RTLD_GLOBAL)) {
+                const char *e=dlerror();
+                glSiLibError+="preload "+f.substr(f.rfind('/'))+": "+(e?e:"?")+"\n";
                 }
             }
         }
