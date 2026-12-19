@@ -20,6 +20,7 @@
 
 
 #ifdef SIBIONICS
+extern bool siUse4; // GlucoLuma: 1.1.3B algorithm in use (see start.cpp)
 #include "config.h"
 #include <numeric>
 #include <bit>
@@ -228,7 +229,6 @@ jlong SiContext::processData(SensorGlucoseData *sens,time_t nowsecs,int8_t *data
 /*
 int main() {
 #include "init.cpp"
-extern bool siUse4; // GlucoLuma: 1.1.3B algorithm in use (see start.cpp)
 for(auto &el:data) 
       processData((int8_t*)el.data(),el.size());
    } */
