@@ -457,6 +457,8 @@ static private int low(long tim,notGlucose    sglucose,float gl,float rate,int a
 
         if(Natives.getJugglucobroadcast())
             JugglucoSend.broadcastglucose(SerialNumber,mgdl,gl,rate,alarm,timmsec);
+        else
+            JugglucoSend.toGlucoLuma(SerialNumber,mgdl,gl,rate,alarm,timmsec);
         if(!isWearable) {
             app.numdata.sendglucose(SerialNumber, tim, gl, thresholdchange(rate), alarm|0x10);
             GlucoseWidget.update();

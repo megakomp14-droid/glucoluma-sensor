@@ -50,8 +50,28 @@ private static Bundle mkGlucosebundle(String SerialNumber, int mgdl, float gl, f
 	  }
 
 private static String[] names=null;
+/** The GlucoLuma app (com.luma.nightscout) always receives the values when it is installed. */
+static final String GLUCOLUMA_APP="com.luma.nightscout";
 public static  void setreceivers() {
-	names=Natives.glucodataRecepters();
+	String[] set=Natives.glucodataRecepters();
+	boolean have=false;
+	if(set!=null) for(var n:set) if(GLUCOLUMA_APP.equals(n)) have=true;
+	if(have) { names=set; return; }
+	int len=set==null?0:set.length;
+	String[] all=new String[len+1];
+	for(int i=0;i<len;i++) all[i]=set[i];
+	all[len]=GLUCOLUMA_APP;
+	names=all;
+	}
+/** Only to the GlucoLuma app, when the general broadcast setting is off. */
+static void toGlucoLuma(String SerialNumber, int mgdl, float gl, float rate, int alarm, long timmsec) {
+	try {
+		Intent intent = new Intent(ACTION);
+		intent.putExtras(mkGlucosebundle(SerialNumber, mgdl, gl, rate, alarm,timmsec));
+		intent.addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES);
+		intent.setPackage(GLUCOLUMA_APP);
+		Applic.app.sendBroadcast(intent);
+	} catch(Throwable e) { Log.stack(LOG_ID,"toGlucoLuma",e); }
 	}
 static void broadcastglucose(String SerialNumber, int mgdl, float gl, float rate, int alarm, long timmsec) {
 	if(names==null)

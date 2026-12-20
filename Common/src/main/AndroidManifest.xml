@@ -44,6 +44,7 @@
     <!-- Needed only if your app communicates with already-paired Bluetooth devices.  -->
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
 <queries> <package android:name="com.google.android.apps.healthdata" /> </queries>
+    <queries> <package android:name="com.luma.nightscout" /> </queries>
 
     <queries>
         <intent>
@@ -136,6 +137,20 @@
             android:name=".glucoluma.GlucoLumaStatsActivity"
             android:exported="false"
             android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+        <activity
+            android:name=".glucoluma.ModuleActivity"
+            android:exported="true"
+            android:noHistory="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="ua.megakomp.glucoluma.sensor.LINK" />
+                <action android:name="ua.megakomp.glucoluma.sensor.STATUS" />
+                <action android:name="ua.megakomp.glucoluma.sensor.CONNECT" />
+                <action android:name="ua.megakomp.glucoluma.sensor.SENSORS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
         <activity
             android:name=".glucoluma.GlucoLumaMenuActivity"
             android:exported="false"
