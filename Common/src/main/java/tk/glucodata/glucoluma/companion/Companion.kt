@@ -155,7 +155,7 @@ object Companion {
                 val arr = JSONArray()
                 rows.forEach { (t, v) ->
                     arr.put(JSONObject().put("type", "sgv").put("sgv", Math.round(v)).put("date", t)
-                        .put("dateString", iso.format(Date(t))).put("device", "GlucoLuma companion"))
+                        .put("dateString", iso.format(Date(t))).put("device", "GlucoLuma companion").put("glOwner", GlucoLumaLink.ownerTag()))
                 }
                 val conn = URL(url.trimEnd('/') + "/api/v1/entries").openConnection() as HttpURLConnection
                 try {
