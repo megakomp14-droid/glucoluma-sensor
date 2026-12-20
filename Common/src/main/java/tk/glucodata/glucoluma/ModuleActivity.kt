@@ -79,8 +79,9 @@ class ModuleActivity : Activity() {
                     G6_SET -> { G6Collector.configure(this, i.getStringExtra("id")); ok(g6()) }
                     G6_START -> {
                         val code = i.getStringExtra("code").orEmpty()
-                        if (G6Protocol.validCode(code)) G6Collector.startSensor(this, code)
-                        ok(g6())
+                        val valid = G6Protocol.validCode(code)
+                        if (valid) G6Collector.startSensor(this, code)
+                        ok(g6().putExtra("accepted", valid))
                     }
                     COMP_SET -> { Companion.setOn(this, i.getBooleanExtra("on", true)); ok(companion()) }
                     else -> setResult(RESULT_CANCELED)
