@@ -60,6 +60,28 @@ object GlucoLumaLink {
 
     fun pinned(c: Context) = p(c).getString("cert", null) != null
 
+    /**
+     * This phone's secret owner key. Only the module and GlucoLuma on this phone know it.
+     * Every uploaded value carries a fingerprint of it, so the server can tell which phone
+     * really has the sensor; relatives see the fingerprint, never the key.
+     */
+    fun ownerSecret(c: Context = Applic.app): String {
+        p(c).getString("owner", null)?.let { return it }
+        val s = ByteArray(24).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
+        p(c).edit().putString("owner", s).apply()
+        return s
+    }
+
+    fun ownerTag(c: Context = Applic.app): String =
+        MessageDigest.getInstance("SHA-256").digest(("glucoluma-owner:" + ownerSecret(c)).toByteArray())
+            .joinToString("") { "%02x".format(it) }.take(32)
+
+    /** Tells the uploader to mark values with this phone's fingerprint. */
+    @JvmStatic
+    fun applyOwnerTag() {
+        runCatching { tk.glucodata.Natives.setOwnerTag(ownerTag()) }
+    }
+
     fun acked(c: Context, token: String?, time: Long) {
         if (token == null || token != p(c).getString("token", null)) return
         p(c).edit().putLong("ack", System.currentTimeMillis()).putLong("ackValue", time).apply()

@@ -901,6 +901,8 @@ public static native void dexEndBackfill(long dataptr);
 public static native void EverSenseClear(long dataptr);
 /** GlucoLuma: errors from loading the SIBIONICS libraries copied to files/silibs. */
 public static native String siLibError();
+    /** GlucoLuma: fingerprint of this phone's owner key, added to every uploaded value. */
+    public static native void setOwnerTag(String tag);
 public static native void setdexcomPredict(boolean val);
 public static native boolean getdexcomPredict( );
 public static native boolean hasData();

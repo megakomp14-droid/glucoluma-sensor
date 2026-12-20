@@ -159,7 +159,8 @@ class ModuleActivity : Activity() {
         if (!GlucoLumaLink.trusted(this)) { setResult(RESULT_CANCELED, Intent().putExtra("error", "signature")); return }
         val token = GlucoLumaLink.link(this)
         getSharedPreferences("glucoluma", MODE_PRIVATE).edit().putBoolean("linkedApp", true).apply()
-        ok(status().putExtra("token", token))
+        GlucoLumaLink.applyOwnerTag()
+        ok(status().putExtra("token", token).putExtra("ownerSecret", GlucoLumaLink.ownerSecret(this)))
     }
 
     /** Sensors as lines "name\ttext\t1|0" (1 = active). */

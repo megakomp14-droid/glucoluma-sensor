@@ -152,6 +152,23 @@ int nightuploadTreatments3(const char *data,int len) {
 #include "datestring.hpp"
 extern double getdelta(float change);
 extern std::string_view getdeltaname(float change);
+// GlucoLuma: a fingerprint of this phone's secret key, added to every uploaded value.
+// The GlucoLuma server checks it to know which phone really has the sensor (the owner).
+char glOwnerTag[40]="";
+#include "fromjava.h"
+#include <string.h>
+extern "C" JNIEXPORT void JNICALL fromjava(setOwnerTag)(JNIEnv *env, jclass cl, jstring jtag) {
+    if(!jtag) { glOwnerTag[0]='\0'; return; }
+    const char *tag=env->GetStringUTFChars(jtag,nullptr);
+    if(!tag) return;
+    int n=0;
+    for(;tag[n]&&n<(int)sizeof(glOwnerTag)-1;n++) {
+        char ch=tag[n];
+        glOwnerTag[n]=((ch>='0'&&ch<='9')||(ch>='a'&&ch<='f'))?ch:'0';
+        }
+    glOwnerTag[n]='\0';
+    env->ReleaseStringUTFChars(jtag,tag);
+    }
 template <class T> int mkuploaditem(SensorGlucoseData *sens,char *buf,const char *sensorname,const T &item) {
     const time_t tim=item.gettime();
     int mgdL;
@@ -167,7 +184,7 @@ template <class T> int mkuploaditem(SensorGlucoseData *sens,char *buf,const char
     char timestr[50];
     Tdatestring(tim,timestr);
 
-    return sprintf(buf,R"({"type":"sgv","device":"%s","dateString":"%s","date":%lld,"sgv":%d,"delta":%.3f,"direction":"%s","noise":1,"filtered":%d,"unfiltered":%d,"rssi":100},)",sensorname,timestr,tim*1000LL,mgdL,delta,directionlabel,mgdL*1000,mgdL*1000);
+    return sprintf(buf,R"({"type":"sgv","device":"%s","glOwner":"%s","dateString":"%s","date":%lld,"sgv":%d,"delta":%.3f,"direction":"%s","noise":1,"filtered":%d,"unfiltered":%d,"rssi":100},)",sensorname,glOwnerTag,timestr,tim*1000LL,mgdL,delta,directionlabel,mgdL*1000,mgdL*1000);
     }
 /*
 template <class T> int mkuploaditemv3(SensorGlucoseData *sens,char *buf,const char *sensorname,const T &item) {

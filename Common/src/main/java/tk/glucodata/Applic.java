@@ -783,6 +783,7 @@ public static    int stopprogram=0;
         // GlucoLuma: direct Dexcom G6 (does nothing until a transmitter ID is saved).
         new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
             try { tk.glucodata.glucoluma.dexcom.G6Collector.ensure(this); } catch (Throwable e) { Log.stack("G6", e); }
+            tk.glucodata.glucoluma.GlucoLumaLink.applyOwnerTag();
             }, 5000L);
 
     supportsRtl = (getContext().getApplicationInfo().flags & ApplicationInfo.FLAG_SUPPORTS_RTL) != 0;
