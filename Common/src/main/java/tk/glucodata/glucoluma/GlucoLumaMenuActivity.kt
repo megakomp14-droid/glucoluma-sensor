@@ -87,19 +87,19 @@ class GlucoLumaMenuActivity : ComponentActivity() {
                 }
 
                 // The main things — big and visible at once.
-                val big = listOf(
+                val big: List<Pair<Triple<String, String, Color>, () -> Unit>> = listOf(
                     Triple("📡", t("connectSensor"), c.accent) to { back("sensor") },
                     Triple("🗂", t("s_title"), c.blue) to { go(GlucoLumaSensorsActivity::class.java) },
                     Triple("🔔", t("snd_title"), c.low) to { go(GlucoLumaSoundsActivity::class.java) },
-                    Triple("👨‍👩‍👧", t("family"), c.violet) to { GlucoLuma.open(this@GlucoLumaMenuActivity) },
+                    Triple("👨‍👩‍👧", t("family"), c.violet) to { GlucoLuma.open(this@GlucoLumaMenuActivity); Unit },
                     Triple("📊", t("st_title"), c.blue) to { go(GlucoLumaStatsActivity::class.java) },
                     Triple("⌚", t("w_title"), c.accent) to {
-                        runCatching { startActivity(Intent().setClassName(packageName, "tk.glucodata.glucoluma.GlucoLumaWatchActivity")) }
+                        runCatching { startActivity(Intent().setClassName(packageName, "tk.glucodata.glucoluma.GlucoLumaWatchActivity")) }; Unit
                     },
                 )
                 big.chunked(2).forEach { row ->
                     Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
-                        row.forEach { (m, action) -> BigTile(m.first, m.second, m.third, Modifier.weight(1f), action) }
+                        row.forEach { (m, action) -> BigTile(m.first, m.second, m.third, Modifier.weight(1f)) { action() } }
                     }
                 }
 
