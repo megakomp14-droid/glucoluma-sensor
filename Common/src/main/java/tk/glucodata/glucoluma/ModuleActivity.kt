@@ -9,7 +9,7 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import tk.glucodata.GlucoLumaEngine
-import tk.glucodata.glucoluma.companion.Companion
+import tk.glucodata.glucoluma.companion.Companion as CompanionMode
 import tk.glucodata.glucoluma.dexcom.G6Collector
 import tk.glucodata.glucoluma.dexcom.G6Protocol
 
@@ -83,7 +83,7 @@ class ModuleActivity : Activity() {
                         if (valid) G6Collector.startSensor(this, code)
                         ok(g6().putExtra("accepted", valid))
                     }
-                    COMP_SET -> { Companion.setOn(this, i.getBooleanExtra("on", true)); ok(companion()) }
+                    COMP_SET -> { CompanionMode.setOn(this, i.getBooleanExtra("on", true)); ok(companion()) }
                     else -> setResult(RESULT_CANCELED)
                 }
             }
@@ -173,8 +173,8 @@ class ModuleActivity : Activity() {
         .putExtra("battery", G6Collector.battery)
 
     private fun companion(): Intent = Intent()
-        .putExtra("on", Companion.isOn(this))
-        .putExtra("access", Companion.hasAccess(this))
+        .putExtra("on", CompanionMode.isOn(this))
+        .putExtra("access", CompanionMode.hasAccess(this))
         .putExtra("listener", "$packageName/" + tk.glucodata.glucoluma.companion.CompanionListener::class.java.name)
 
     private fun status(): Intent {
