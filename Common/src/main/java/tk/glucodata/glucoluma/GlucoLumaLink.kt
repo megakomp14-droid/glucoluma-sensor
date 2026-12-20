@@ -26,6 +26,15 @@ object GlucoLumaLink {
     private const val PREFS = "glucoluma_link"
     private const val ACK_VALID_MS = 3 * 60_000L
 
+    /**
+     * Signing certificates of the official GlucoLuma builds (SHA-256). These are always trusted and
+     * replace a remembered test certificate. Add the Google Play app-signing certificate here once
+     * GlucoLuma is published.
+     */
+    private val OFFICIAL = setOf(
+        "c4f2aa42103e470a7434cadfa2e579d816415a7cac66dc9a10c4121b7ba8d061", // GlucoLuma release key (2026-12-20)
+    )
+
     private fun p(c: Context = Applic.app) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     @Suppress("DEPRECATION")
@@ -44,7 +53,7 @@ object GlucoLumaLink {
         val cert = certOf(c, APP)
         val pinned = p(c).getString("cert", null)
         val token = ByteArray(16).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
-        p(c).edit().apply { if (pinned == null && cert != null) putString("cert", cert) }.putString("token", token).apply()
+        p(c).edit().apply { if (cert != null && (pinned == null || cert in OFFICIAL)) putString("cert", cert) }.putString("token", token).apply()
         return token
     }
 
@@ -52,7 +61,8 @@ object GlucoLumaLink {
     @JvmStatic
     fun trusted(c: Context = Applic.app): Boolean {
         val pinned = p(c).getString("cert", null) ?: return true
-        return certOf(c, APP) == pinned
+        val cert = certOf(c, APP)
+        return cert == pinned || cert in OFFICIAL
     }
 
     /** A new GlucoLuma signature (for example the Google Play version): the user relinks from GlucoLuma. */
