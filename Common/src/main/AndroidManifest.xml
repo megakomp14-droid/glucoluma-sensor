@@ -148,6 +148,13 @@
                 <action android:name="ua.megakomp.glucoluma.sensor.STATUS" />
                 <action android:name="ua.megakomp.glucoluma.sensor.CONNECT" />
                 <action android:name="ua.megakomp.glucoluma.sensor.SENSORS" />
+                <action android:name="ua.megakomp.glucoluma.sensor.CODE" />
+                <action android:name="ua.megakomp.glucoluma.sensor.LIST" />
+                <action android:name="ua.megakomp.glucoluma.sensor.FINISH" />
+                <action android:name="ua.megakomp.glucoluma.sensor.BT_RESTART" />
+                <action android:name="ua.megakomp.glucoluma.sensor.DIAG" />
+                <action android:name="ua.megakomp.glucoluma.sensor.G6" />
+                <action android:name="ua.megakomp.glucoluma.sensor.COMPANION" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>

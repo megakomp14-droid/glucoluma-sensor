@@ -126,13 +126,27 @@ object HomeOverlay {
         a.runOnUiThread { ui?.scanAt = System.currentTimeMillis() }
     }
 
+    /** Set while a request from the GlucoLuma app is handled here; we go back to it afterwards. */
+    @JvmStatic var fromApp = false
+
     fun handle(a: MainActivity, action: String) {
+        if (action.startsWith("code:")) {
+            val ok = GlucoLumaEngine.connectCode(a, action.removePrefix("code:"))
+            // Return to GlucoLuma unless the engine asks something (sensor type, transmitter id).
+            if (fromApp) a.window.decorView.postDelayed({
+                fromApp = false
+                if (ok && GlucoLumaEngine.openPanels() == 0) a.moveTaskToBack(true)
+            }, 1500)
+            return
+        }
         when (action) {
             "sensor" -> ui?.connectOpen = true
+            "backToApp" -> a.moveTaskToBack(true)
             "expert" -> runCatching { a.startActivity(android.content.Intent(a, GlucoLumaExpertActivity::class.java)) }
             "expertOld" -> openPanel(a, "settings")
             "btRestart" -> {
                 runCatching { GlucoLumaEngine.restartBluetooth(a) }
+                if (fromApp) { fromApp = false; a.moveTaskToBack(true) }
                 runCatching { android.widget.Toast.makeText(a, "Bluetooth ↻", android.widget.Toast.LENGTH_SHORT).show() }
             }
             "share" -> ui?.share()

@@ -18,6 +18,19 @@ public final class GlucoLumaEngine {
         return true;
     }
 
+    /** A code scanned in the GlucoLuma app (sensor box QR / Data Matrix) handed to the engine. */
+    public static boolean connectCode(MainActivity activity, String code) {
+        try {
+            java.lang.reflect.Method m = PhotoScan.class.getDeclaredMethod("connectSensor", String.class, MainActivity.class, int.class, long.class);
+            m.setAccessible(true);
+            m.invoke(null, code, activity, MainActivity.REQUEST_BARCODE, 0L);
+            return true;
+        } catch (Throwable e) {
+            Log.stack("GlucoLumaEngine", e);
+            return false;
+        }
+    }
+
     /** Lets an engine panel (opened on top of everything) handle Back first. */
     public static boolean back(MainActivity activity) {
         return activity.backinapp();
