@@ -784,6 +784,12 @@ public static    int stopprogram=0;
         new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
             try { tk.glucodata.glucoluma.dexcom.G6Collector.ensure(this); } catch (Throwable e) { Log.stack("G6", e); }
             tk.glucodata.glucoluma.GlucoLumaLink.applyOwnerTag();
+            // SIBIONICS libraries are lost when the module is reinstalled: copy them again by themselves.
+            new Thread(() -> { try {
+                Context ctx = Applic.app;
+                if (tk.glucodata.glucoluma.SiLibs.INSTANCE.installed(ctx).isEmpty() && !tk.glucodata.glucoluma.SiLibs.INSTANCE.availableSources(ctx).isEmpty())
+                    tk.glucodata.glucoluma.SiLibs.INSTANCE.import(ctx);
+            } catch (Throwable e) { Log.stack("SiLibs", e); } }).start();
             }, 5000L);
 
     supportsRtl = (getContext().getApplicationInfo().flags & ApplicationInfo.FLAG_SUPPORTS_RTL) != 0;
