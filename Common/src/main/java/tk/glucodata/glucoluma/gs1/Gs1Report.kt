@@ -16,13 +16,13 @@ import java.net.URL
  * Sends new lines of the GS1 double-check file (gs1_accuracy.csv) to GlucoLuma Cloud every few
  * hours, so the open formula can be tuned against the vendor library. The server keeps the lines
  * only for accounts enrolled in the test; for everyone else it answers enrolled=false and this
- * phone waits a day before asking again.
+ * phone asks again in an hour (the owner tag may not have reached the server yet).
  */
 object Gs1Report {
     private const val TAG = "Gs1Report"
     private const val URL_CALIB = "https://glucoluma.megakomp.com.ua/v1/calib"
     private const val EVERY_MS = 6 * 3_600_000L
-    private const val NOT_ENROLLED_MS = 86_400_000L
+    private const val NOT_ENROLLED_MS = 3_600_000L
     private const val MAX_BYTES = 1_500_000
     @Volatile private var busy = false
 
