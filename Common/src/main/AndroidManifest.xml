@@ -142,6 +142,7 @@
             android:exported="true">
             <intent-filter>
                 <action android:name="ua.megakomp.glucoluma.sensor.ACK" />
+                <action android:name="ua.megakomp.glucoluma.sensor.STOP_ALARM" />
             </intent-filter>
         </receiver>
         <activity

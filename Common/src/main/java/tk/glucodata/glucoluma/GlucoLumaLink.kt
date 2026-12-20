@@ -24,7 +24,9 @@ object GlucoLumaLink {
     const val APP = "com.luma.nightscout"
     const val ACK = "ua.megakomp.glucoluma.sensor.ACK"
     private const val PREFS = "glucoluma_link"
-    private const val ACK_VALID_MS = 3 * 60_000L
+    private const val ACK_VALID_MS = 15 * 60_000L
+    private const val FRESH_LINK_MS = 30 * 60_000L
+    const val STOP_ALARM = "ua.megakomp.glucoluma.sensor.STOP_ALARM"
 
     /**
      * Signing certificates of the official GlucoLuma builds (SHA-256). These are always trusted and
@@ -53,7 +55,7 @@ object GlucoLumaLink {
         val cert = certOf(c, APP)
         val pinned = p(c).getString("cert", null)
         val token = ByteArray(16).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
-        p(c).edit().apply { if (cert != null && (pinned == null || cert in OFFICIAL)) putString("cert", cert) }.putString("token", token).apply()
+        p(c).edit().apply { if (cert != null && (pinned == null || cert in OFFICIAL)) putString("cert", cert) }.putString("token", token).putLong("linkedAt", System.currentTimeMillis()).apply()
         return token
     }
 
@@ -92,6 +94,8 @@ object GlucoLumaLink {
         runCatching { tk.glucodata.Natives.setOwnerTag(ownerTag()) }
     }
 
+    fun tokenOk(c: Context, token: String?) = token != null && token == p(c).getString("token", null)
+
     fun acked(c: Context, token: String?, time: Long) {
         if (token == null || token != p(c).getString("token", null)) return
         p(c).edit().putLong("ack", System.currentTimeMillis()).putLong("ackValue", time).apply()
@@ -102,7 +106,10 @@ object GlucoLumaLink {
     fun appHandlesAlarms(): Boolean = runCatching {
         val c = Applic.app
         c.getSharedPreferences("glucoluma", Context.MODE_PRIVATE).getBoolean("linkedApp", false) &&
-            System.currentTimeMillis() - p(c).getLong("ack", 0L) < ACK_VALID_MS && trusted(c)
+            trusted(c) && System.currentTimeMillis().let { now ->
+                // GlucoLuma confirmed values recently, or was linked just now and its first ACK is on its way.
+                now - p(c).getLong("ack", 0L) < ACK_VALID_MS || now - p(c).getLong("linkedAt", 0L) < FRESH_LINK_MS
+            }
     }.getOrDefault(false)
 }
 
@@ -111,5 +118,8 @@ class AckReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == GlucoLumaLink.ACK)
             GlucoLumaLink.acked(context, intent.getStringExtra("token"), intent.getLongExtra("time", 0L))
+        // "Stop" pressed in GlucoLuma: silence the module's own alarm too.
+        if (intent.action == GlucoLumaLink.STOP_ALARM && GlucoLumaLink.tokenOk(context, intent.getStringExtra("token")))
+            runCatching { tk.glucodata.Notify.stopalarm() }
     }
 }
