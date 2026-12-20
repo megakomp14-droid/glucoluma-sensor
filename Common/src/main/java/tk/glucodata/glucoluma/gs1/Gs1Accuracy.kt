@@ -79,6 +79,7 @@ object Gs1Accuracy {
                 if (!f.exists() || f.length() == 0L) f.writeText(HEADER + "\n")
                 f.appendText(line)
             }
+            Gs1Report.maybeSend()
         } catch (e: Throwable) { Log.stack(TAG, e) }
     }
 
