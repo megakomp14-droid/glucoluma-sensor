@@ -50,7 +50,8 @@ class ModuleActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val fromGlucoLuma = callingActivity?.packageName == GLUCOLUMA
+        // Only the linked GlucoLuma (same signing certificate) may change anything.
+        val fromGlucoLuma = callingActivity?.packageName == GLUCOLUMA && (intent?.action == LINK || GlucoLumaLink.trusted(this))
         val i = intent
         runCatching {
             when (i?.action) {
@@ -155,8 +156,10 @@ class ModuleActivity : Activity() {
                 i.getStringExtra("readerUrl").orEmpty(), i.getStringExtra("readerToken").orEmpty(), i.getStringExtra("session").orEmpty()))
         }
         i.getStringExtra("lang")?.takeIf { it.isNotBlank() }?.let { GlucoLuma.setLanguage(this, it) }
+        if (!GlucoLumaLink.trusted(this)) { setResult(RESULT_CANCELED, Intent().putExtra("error", "signature")); return }
+        val token = GlucoLumaLink.link(this)
         getSharedPreferences("glucoluma", MODE_PRIVATE).edit().putBoolean("linkedApp", true).apply()
-        ok(status())
+        ok(status().putExtra("token", token))
     }
 
     /** Sensors as lines "name\ttext\t1|0" (1 = active). */

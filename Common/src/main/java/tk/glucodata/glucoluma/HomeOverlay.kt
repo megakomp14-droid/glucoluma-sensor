@@ -100,6 +100,22 @@ object HomeOverlay {
         stoppedAt = 0L
         render(a)
         pendingAction?.let { pendingAction = null; handle(a, it) }
+        openGlucoLumaInstead(a)
+    }
+
+    /**
+     * When the module is linked to GlucoLuma, tapping the module's icon opens GlucoLuma:
+     * the user does everything there. (Only for the launcher icon; NFC and GlucoLuma's own
+     * requests still reach the module.)
+     */
+    private fun openGlucoLumaInstead(a: MainActivity) {
+        val i = a.intent ?: return
+        if (i.action != android.content.Intent.ACTION_MAIN || i.categories?.contains(android.content.Intent.CATEGORY_LAUNCHER) != true) return
+        i.removeCategory(android.content.Intent.CATEGORY_LAUNCHER)
+        val linked = a.getSharedPreferences("glucoluma", android.content.Context.MODE_PRIVATE).getBoolean("linkedApp", false)
+        if (!linked || !GlucoLumaLink.trusted(a)) return
+        val launch = a.packageManager.getLaunchIntentForPackage(GlucoLumaLink.APP) ?: return
+        runCatching { a.startActivity(launch); a.moveTaskToBack(true) }
     }
 
     /** The engine's own windows follow the GlucoLuma light / dark choice. */

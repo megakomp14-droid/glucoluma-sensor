@@ -137,6 +137,13 @@
             android:name=".glucoluma.GlucoLumaStatsActivity"
             android:exported="false"
             android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+        <receiver
+            android:name=".glucoluma.AckReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="ua.megakomp.glucoluma.sensor.ACK" />
+            </intent-filter>
+        </receiver>
         <activity
             android:name=".glucoluma.ModuleActivity"
             android:exported="true"

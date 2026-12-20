@@ -69,6 +69,7 @@ static void toGlucoLuma(String SerialNumber, int mgdl, float gl, float rate, int
 		Intent intent = new Intent(ACTION);
 		intent.putExtras(mkGlucosebundle(SerialNumber, mgdl, gl, rate, alarm,timmsec));
 		intent.addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES);
+		if(!tk.glucodata.glucoluma.GlucoLumaLink.trusted(Applic.app)) return;
 		intent.setPackage(GLUCOLUMA_APP);
 		Applic.app.sendBroadcast(intent);
 	} catch(Throwable e) { Log.stack(LOG_ID,"toGlucoLuma",e); }
@@ -83,6 +84,7 @@ static void broadcastglucose(String SerialNumber, int mgdl, float gl, float rate
 	intent.addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES);
 	for(var name:names) {
 		if(name!=null) {
+		      if(GLUCOLUMA_APP.equals(name)&&!tk.glucodata.glucoluma.GlucoLumaLink.trusted(context)) continue;
 		      {if(doLog) {Log.i(LOG_ID,name);};};
 	      	      intent.setPackage(name);
 		      context.sendBroadcast(intent);

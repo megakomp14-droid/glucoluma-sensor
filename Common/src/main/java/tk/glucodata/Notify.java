@@ -301,6 +301,7 @@ static RemoteGlucose arrowNotify;
 
     //        channel.setShowBadge(false);
     void lowglucose(notGlucose strgl,float gl,float rate,boolean alarm) {
+        if(alarm&&tk.glucodata.glucoluma.GlucoLumaLink.appHandlesAlarms()) alarm=false; // GlucoLuma sounds it; we are the backup
         arrowglucosealarm(0,gl, format(usedlocale,glucoseformat, gl)+Applic.getContext().getString(isWearable?R.string.lowglucoseshort:R.string.lowglucose), strgl,GLUCOSEALARM,alarm);
         if(!isWearable) {
             if(alarm)  {
@@ -309,6 +310,7 @@ static RemoteGlucose arrowNotify;
             }
     }
     void highglucose(notGlucose strgl,float gl,float rate,boolean alarm) {
+        if(alarm&&tk.glucodata.glucoluma.GlucoLumaLink.appHandlesAlarms()) alarm=false; // GlucoLuma sounds it; we are the backup
         arrowglucosealarm(1,gl,format(usedlocale,glucoseformat, gl)+Applic.getContext().getString(isWearable?R.string.highglucoseshort:R.string.highglucose), strgl,GLUCOSEALARM,alarm);
         if(!isWearable) {
             if(alarm)  {
@@ -317,6 +319,7 @@ static RemoteGlucose arrowNotify;
             }
         }
     void veryhighglucose(notGlucose strgl,float gl,float rate,boolean alarm) {
+        if(alarm&&tk.glucodata.glucoluma.GlucoLumaLink.appHandlesAlarms()) alarm=false; // GlucoLuma sounds it; we are the backup
         arrowglucosealarm(6,gl,format(usedlocale,glucoseformat, gl)+Applic.getContext().getString(isWearable?R.string.veryhighglucoseshort:R.string.veryhighglucose), strgl,GLUCOSEALARM,alarm);
         if(!isWearable) {
             if(alarm)  {
@@ -325,6 +328,7 @@ static RemoteGlucose arrowNotify;
             }
         }
     void verylowglucose(notGlucose strgl,float gl,float rate,boolean alarm) {
+        if(alarm&&tk.glucodata.glucoluma.GlucoLumaLink.appHandlesAlarms()) alarm=false; // GlucoLuma sounds it; we are the backup
         arrowglucosealarm(5,gl, format(usedlocale,glucoseformat, gl)+Applic.getContext().getString(isWearable?R.string.verylowglucoseshort:R.string.verylowglucose), strgl,GLUCOSEALARM,alarm);
         if(!isWearable) {
             if(alarm)  {
