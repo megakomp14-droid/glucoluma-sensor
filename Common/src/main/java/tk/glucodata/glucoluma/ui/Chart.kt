@@ -123,6 +123,21 @@ fun GlucoseChart(
             fun y(v: Double) = bottom - (bottom - top) * ((v - minV) / (maxV - minV)).toFloat()
             val label = TextStyle(fontSize = 11.sp, color = c.secondary, fontWeight = FontWeight.SemiBold)
 
+            // Zones like the iPhone app: warm above the target, red below it.
+            drawRect(c.high.copy(alpha = if (c.dark) 0.10f else 0.08f), Offset(left, top), Size(right - left, y(thresholds.high) - top))
+            drawRect(c.low.copy(alpha = if (c.dark) 0.12f else 0.09f), Offset(left, y(thresholds.low)), Size(right - left, bottom - y(thresholds.low)))
+            // Horizontal grid with round values.
+            run {
+                val stepMg = if (unit.key == "mmol") 2 * 18.0182 else 50.0
+                var gv = kotlin.math.ceil(minV / stepMg) * stepMg
+                while (gv < maxV) {
+                    if (kotlin.math.abs(gv - thresholds.low) > stepMg / 3 && kotlin.math.abs(gv - thresholds.high) > stepMg / 3) {
+                        drawLine(c.card2.copy(alpha = 0.9f), Offset(left, y(gv)), Offset(right, y(gv)), 1f)
+                        drawText(measurer, unit.format(gv), Offset(0f, y(gv) - 8.sp.toPx()), label)
+                    }
+                    gv += stepMg
+                }
+            }
             // Target band: the "good" zone.
             drawRoundRect(
                 c.target.copy(alpha = if (c.dark) 0.16f else 0.12f),
@@ -135,7 +150,7 @@ fun GlucoseChart(
             }
 
             // Time grid and the "now" line.
-            val step = when (hours) { 3 -> 1; 6 -> 2; 12 -> 3; else -> 6 } * 3_600_000L
+            val step = when (hours) { 1 -> 15 * 60_000L; 3 -> 3_600_000L; 6 -> 2 * 3_600_000L; 12 -> 3 * 3_600_000L; else -> 6 * 3_600_000L }
             var g = (start / step + 1) * step
             while (g < now) {
                 val gx = x(g)

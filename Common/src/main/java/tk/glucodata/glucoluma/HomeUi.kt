@@ -135,10 +135,12 @@ internal class HomeUi(private val activity: tk.glucodata.MainActivity) {
             }
         }
         LaunchedEffect(Unit) {
+            // New value on screen within ~2 s of arriving; the clock below ticks every second.
+            var n = 0
             while (true) {
-                latest = SensorData.latest()
+                if (n++ % 2 == 0) latest = SensorData.latest()
                 now = System.currentTimeMillis()
-                delay(15_000)
+                delay(1_000)
             }
         }
         var cloudLast by remember { mutableStateOf<Reading?>(null) }
@@ -168,6 +170,7 @@ internal class HomeUi(private val activity: tk.glucodata.MainActivity) {
         val delta = Analysis.delta15(readings)
         val forecast = Analysis.forecast20(readings)
         val minutes = last?.let { ((now - it.time) / 60_000L).toInt() }
+        val ageSec = last?.let { ((now - it.time) / 1000L).toInt().coerceAtLeast(0) }
         val fraction = { v: Double -> ((v - 40) / 260).toFloat().coerceIn(0.03f, 1f) }
         val zoneKey = when (zone) {
             Zone.VERY_LOW -> "zoneVeryLow"; Zone.LOW -> "zoneLow"; Zone.IN_RANGE -> "zoneIn"
@@ -192,8 +195,10 @@ internal class HomeUi(private val activity: tk.glucodata.MainActivity) {
             subtitle = when {
                 minutes == null && hasSensor -> t("searchingHint")
                 minutes == null -> t("waitingHint")
-                minutes < 1 -> t("justNow")
-                else -> t("minAgo").replace("{n}", minutes.toString())
+                ageSec != null && ageSec < 60 -> t("secAgo").replace("{n}", ageSec.toString()) +
+                    " · " + t("nextIn").replace("{n}", (60 - ageSec).coerceAtLeast(1).toString())
+                ageSec != null && ageSec < 120 -> t("minAgo").replace("{n}", "1") + " · " + t("nextSoon")
+                else -> "⚠ " + t("minAgo").replace("{n}", minutes.toString())
             } + (if (delta != null && !stale) " · " + unit.formatDelta(delta) else ""),
             tirIn = stats?.inRange?.toFloat() ?: 0f,
             tirLow = stats?.low?.toFloat() ?: 0f,
@@ -307,25 +312,13 @@ internal class HomeUi(private val activity: tk.glucodata.MainActivity) {
                         mode = (mode + 1) % 3
                     })
                 }
-                Text(t("tapRing"), fontSize = 12.sp, color = c.secondary, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
-
-                Spacer(Modifier.height(16.dp))
-                Appear(2) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Mini("⇅ " + t("delta15"), delta?.let { unit.formatDelta(it) } ?: "—", Modifier.weight(1f))
-                        Mini("Ø " + t("average"), stats?.let { unit.format(it.average) } ?: "—", Modifier.weight(1f))
-                        Mini("◎ " + t("tir"), stats?.let { "${(it.inRange * 100).toInt()}%" } ?: "—", Modifier.weight(1f))
-                    }
-                }
 
                 Spacer(Modifier.height(14.dp))
                 LumaCard {
-                    Caption(t("chart"), c.accent)
-                    Spacer(Modifier.height(10.dp))
-                    Segments(listOf(3, 6, 12, 24).map { it.toString() to "$it ${t("h")}" }, hours.toString()) { hours = it.toInt() }
+                    Segments(listOf(1, 3, 6, 12, 24).map { it.toString() to "$it ${t("h")}" }, hours.toString()) { hours = it.toInt() }
                     Spacer(Modifier.height(12.dp))
                     GlucoseChart(
-                        readings, hours, thresholds, unit, now,
+                        readings, hours, thresholds, unit, now, height = 330,
                         forecast = if (stale) null else forecast,
                         zoneLabel = { z ->
                             t(when (z) {
@@ -335,8 +328,12 @@ internal class HomeUi(private val activity: tk.glucodata.MainActivity) {
                         },
                         emptyText = t("chartEmpty"),
                     )
-                    Text(t("chartHint"), fontSize = 12.sp, color = c.secondary, textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+                    val win = readings.filter { now - it.time <= hours * 3_600_000L }.map { it.mgdl }
+                    Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Mini(t("cMin"), win.minOrNull()?.let { unit.format(it) } ?: "—", Modifier.weight(1f), c.low)
+                        Mini(t("cAvg"), if (win.isEmpty()) "—" else unit.format(win.average()), Modifier.weight(1f), c.violet)
+                        Mini(t("cMax"), win.maxOrNull()?.let { unit.format(it) } ?: "—", Modifier.weight(1f), c.high)
+                    }
 
                 }
 
@@ -362,14 +359,9 @@ internal class HomeUi(private val activity: tk.glucodata.MainActivity) {
                             Triple("📡", t("connectSensor"), c.accent) to { connectOpen = true },
                             Triple("📊", t("st_title"), c.blue) to { activity.startActivity(Intent(activity, GlucoLumaStatsActivity::class.java)) },
                             Triple("👨‍👩‍👧", t("family"), c.violet) to { GlucoLuma.open(activity) },
-                            Triple("⌚", t("w_title"), c.target) to {
-                                runCatching { activity.startActivity(Intent().setClassName(activity.packageName, "tk.glucodata.glucoluma.GlucoLumaWatchActivity")) }
-                                Unit
-                            },
-                            Triple("🗂", t("s_title"), c.high) to { activity.startActivity(Intent(activity, GlucoLumaSensorsActivity::class.java)) },
                             Triple("⚙", t("settings"), c.secondary) to { activity.startActivity(Intent(activity, GlucoLumaSettingsActivity::class.java)) },
                         )
-                        tiles.chunked(3).forEach { row ->
+                        tiles.chunked(2).forEach { row ->
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 row.forEach { (info, action) -> Tile(info.first, info.second, info.third, Modifier.weight(1f), action) }
                             }
@@ -406,15 +398,17 @@ internal class HomeUi(private val activity: tk.glucodata.MainActivity) {
 
 
     @Composable
-    private fun Mini(title: String, value: String, modifier: Modifier) {
+    private fun Mini(title: String, value: String, modifier: Modifier, titleColor: androidx.compose.ui.graphics.Color? = null) {
         val c = LocalLuma.current
         LumaCard(modifier, padding = 12) {
-            Text(title.uppercase(), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = c.secondary, maxLines = 1)
+            Text(title.uppercase(), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = titleColor ?: c.secondary, maxLines = 1,
+                modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
             Spacer(Modifier.height(2.dp))
             androidx.compose.animation.AnimatedContent(value, transitionSpec = {
                 androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(300)) togetherWith androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(200))
             }, label = "mini") { v ->
-                Text(v, fontSize = 19.sp, fontWeight = FontWeight.Black, color = c.text, maxLines = 1)
+                Text(v, fontSize = 19.sp, fontWeight = FontWeight.Black, color = c.text, maxLines = 1,
+                    modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
             }
         }
     }
