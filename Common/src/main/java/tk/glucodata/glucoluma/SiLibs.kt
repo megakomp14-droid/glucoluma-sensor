@@ -21,6 +21,11 @@ object SiLibs {
 
     private val wanted = Regex("^(libnative-[A-Za-z0-9_.-]+|libCALCULATION|libdata-handle-lib|libc\\+\\+_shared)\\.so$")
 
+    /** After a reinstall the copied libraries are gone; copy them again in the background. */
+    @JvmStatic fun autoImport(c: Context) {
+        Thread { runCatching { if (installed(c).isEmpty() && availableSources(c).isNotEmpty()) import(c) } }.start()
+    }
+
     fun dir(c: Context) = File(c.filesDir, "silibs")
 
     fun installed(c: Context): List<String> =
