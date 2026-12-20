@@ -12,6 +12,7 @@ import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Column
@@ -85,11 +86,52 @@ class GlucoLumaMenuActivity : ComponentActivity() {
                     Text(t("menu"), fontSize = 22.sp, fontWeight = FontWeight.Black, color = c.text)
                 }
 
-                Section(t("m_account")) {
+                // The main things — big and visible at once.
+                val big = listOf(
+                    Triple("📡", t("connectSensor"), c.accent) to { back("sensor") },
+                    Triple("🗂", t("s_title"), c.blue) to { go(GlucoLumaSensorsActivity::class.java) },
+                    Triple("🔔", t("snd_title"), c.low) to { go(GlucoLumaSoundsActivity::class.java) },
+                    Triple("👨‍👩‍👧", t("family"), c.violet) to { GlucoLuma.open(this@GlucoLumaMenuActivity) },
+                    Triple("📊", t("st_title"), c.blue) to { go(GlucoLumaStatsActivity::class.java) },
+                    Triple("⌚", t("w_title"), c.accent) to {
+                        runCatching { startActivity(Intent().setClassName(packageName, "tk.glucodata.glucoluma.GlucoLumaWatchActivity")) }
+                    },
+                )
+                big.chunked(2).forEach { row ->
+                    Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+                        row.forEach { (m, action) -> BigTile(m.first, m.second, m.third, Modifier.weight(1f), action) }
+                    }
+                }
+
+                Section("") {
                     Item("👤", email ?: t("m_noAccount"), if (email != null) t("cloudOn") else t("m_signInHint")) { GlucoLuma.open(this@GlucoLumaMenuActivity) }
-                    Item("👨‍👩‍👧", t("family"), t("familyHint")) { GlucoLuma.open(this@GlucoLumaMenuActivity) }
-                    Item("📤", t("m_share"), t("m_shareHint")) { back("share") }
-                    if (email != null) Item("🚪", t("m_signOut"), t("m_signOutHint"), c.low) {
+                    Item("⚙", t("settings"), t("settingsHint")) { go(GlucoLumaSettingsActivity::class.java) }
+                    Item("🔋", t("battery"), t("batteryHint")) {
+                        runCatching { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+                    }
+                    Item("❓", t("m_help"), t("m_guideHint")) { open("$SITE/guide/") }
+                    Item("✉", t("m_support"), SUPPORT) {
+                        val body = "\n\n—\nGlucoLuma Sensor ${version()}\n${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}\n${SensorData.sensorName() ?: "-"}"
+                        runCatching {
+                            startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$SUPPORT"))
+                                .putExtra(Intent.EXTRA_SUBJECT, "GlucoLuma Sensor").putExtra(Intent.EXTRA_TEXT, body))
+                        }
+                    }
+                }
+
+                // Rarely needed — small, at the bottom.
+                Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceEvenly) {
+                    Small(t("allSettings")) { go(GlucoLumaExpertActivity::class.java) }
+                    Small(t("m_about")) {
+                        AlertDialog.Builder(this@GlucoLumaMenuActivity)
+                            .setTitle("GlucoLuma Sensor ${version()}")
+                            .setMessage(t("m_aboutBody"))
+                            .setPositiveButton("OK", null)
+                            .setNeutralButton(t("m_privacy")) { _, _ -> open("$SITE/privacy") }
+                            .setNegativeButton(t("m_source")) { _, _ -> open(SOURCE) }
+                            .show()
+                    }
+                    if (email != null) Small(t("m_signOut")) {
                         AlertDialog.Builder(this@GlucoLumaMenuActivity)
                             .setTitle(t("m_signOut")).setMessage(t("m_signOutConfirm"))
                             .setPositiveButton(t("m_signOut")) { _, _ ->
@@ -98,60 +140,7 @@ class GlucoLumaMenuActivity : ComponentActivity() {
                             }
                             .setNegativeButton(t("engCancel"), null).show()
                     }
-                }
-
-                Section(t("m_sensor")) {
-                    Item("📡", t("connectSensor"), t("connectSensorHint")) { back("sensor") }
-                    Item("🟢", "Dexcom G6", t("g6_menuHint")) { startActivity(Intent(this@GlucoLumaMenuActivity, GlucoLumaG6Activity::class.java)) }
-                    Item("🔗", t("cp_title"), t("cp_hint")) { startActivity(Intent(this@GlucoLumaMenuActivity, GlucoLumaCompanionActivity::class.java)) }
-                    Item("🗂", t("s_title"), t("s_hint")) { startActivity(Intent(this@GlucoLumaMenuActivity, GlucoLumaSensorsActivity::class.java)) }
-                    Item("📊", t("st_title"), t("st_hint")) { startActivity(Intent(this@GlucoLumaMenuActivity, GlucoLumaStatsActivity::class.java)) }
-                    Item("🧬", "SIBIONICS", t("m_siHint")) { startActivity(Intent(this@GlucoLumaMenuActivity, GlucoLumaSettingsActivity::class.java)) }
-                }
-
-                Section(t("w_title")) {
-                    Item("⌚", t("w_title"), t("w_menuHint")) {
-                        runCatching { startActivity(Intent().setClassName(packageName, "tk.glucodata.glucoluma.GlucoLumaWatchActivity")) }
-                    }
-                }
-
-                Section(t("settings")) {
-                    Item("⚙", t("settings"), t("settingsHint")) { startActivity(Intent(this@GlucoLumaMenuActivity, GlucoLumaSettingsActivity::class.java)) }
-                    Item("📲", t("ex_live"), t("ex_cardHint")) { startActivity(Intent(this@GlucoLumaMenuActivity, GlucoLumaExpertActivity::class.java)) }
-                    Item("🔔", t("snd_title"), t("snd_hint")) { startActivity(Intent(this@GlucoLumaMenuActivity, GlucoLumaSoundsActivity::class.java)) }
-                    Item("🔋", t("battery"), t("batteryHint")) {
-                        runCatching { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
-                    }
-                    Item("🔔", t("m_notif"), t("m_notifHint")) {
-                        runCatching {
-                            startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
-                        }
-                    }
-                    Item("🛠", t("allSettings"), t("m_expertHint")) { startActivity(Intent(this@GlucoLumaMenuActivity, GlucoLumaExpertActivity::class.java)) }
-                }
-
-                Section(t("m_help")) {
-                    Item("📖", t("m_guide"), t("m_guideHint")) { open("$SITE/guide/") }
-                    Item("✉", t("m_support"), SUPPORT) {
-                        val body = "\n\n—\nGlucoLuma Sensor ${version()}\n${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}\n${SensorData.sensorName() ?: "-"}"
-                        runCatching {
-                            startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$SUPPORT"))
-                                .putExtra(Intent.EXTRA_SUBJECT, "GlucoLuma Sensor").putExtra(Intent.EXTRA_TEXT, body))
-                        }
-                    }
-                    Item("🔒", t("m_privacy"), "$SITE/privacy") { open("$SITE/privacy") }
-                    Item("ℹ", t("m_about"), "GlucoLuma Sensor ${version()}") {
-                        AlertDialog.Builder(this@GlucoLumaMenuActivity)
-                            .setTitle("GlucoLuma Sensor ${version()}")
-                            .setMessage(t("m_aboutBody"))
-                            .setPositiveButton("OK", null)
-                            .setNeutralButton(t("m_source")) { _, _ -> open(SOURCE) }
-                            .show()
-                    }
-                }
-
-                Section("") {
-                    Item("⏻", t("m_exit"), t("m_exitHint"), c.low) {
+                    Small(t("m_exit")) {
                         AlertDialog.Builder(this@GlucoLumaMenuActivity)
                             .setTitle(t("m_exit")).setMessage(t("m_exitConfirm"))
                             .setPositiveButton(t("m_exit")) { _, _ -> back("exit") }
@@ -161,6 +150,27 @@ class GlucoLumaMenuActivity : ComponentActivity() {
                 Spacer(Modifier.height(24.dp))
             }
         }
+    }
+
+    private fun go(cls: Class<*>) = startActivity(Intent(this, cls))
+
+    @Composable
+    private fun BigTile(icon: String, title: String, tint: Color, modifier: Modifier, onClick: () -> Unit) {
+        val c = LocalLuma.current
+        LumaCard(modifier.clickable(onClick = onClick), padding = 16) {
+            Column(Modifier.fillMaxWidth().height(86.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween) {
+                Text(icon, fontSize = 30.sp)
+                Text(title, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = c.text, maxLines = 2, lineHeight = 18.sp)
+            }
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(3.dp).padding(top = 0.dp)
+                .then(Modifier.background(tint.copy(alpha = 0.6f), androidx.compose.foundation.shape.RoundedCornerShape(2.dp))))
+        }
+    }
+
+    @Composable
+    private fun Small(text: String, onClick: () -> Unit) {
+        val c = LocalLuma.current
+        Text(text, fontSize = 13.sp, color = c.secondary, modifier = Modifier.clickable(onClick = onClick).padding(8.dp))
     }
 
     @Composable
