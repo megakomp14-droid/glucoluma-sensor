@@ -361,6 +361,7 @@ internal object Texts {
         "st_reportTitle" to arrayOf("отчёт о глюкозе", "звіт про глюкозу", "glucose report", "ग्लूकोज़ रिपोर्ट"),
         "st_note" to arrayOf("Это не медицинский диагноз. Решения о лечении принимайте вместе с врачом.", "Це не медичний діагноз. Рішення щодо лікування приймайте разом із лікарем.", "This is not a medical diagnosis. Make treatment decisions with your doctor.", "यह चिकित्सा निदान नहीं है। उपचार के निर्णय डॉक्टर के साथ लें।"),
         "st_pdfNote" to arrayOf("Создано в GlucoLuma Sensor. Не является медицинским диагнозом.", "Створено в GlucoLuma Sensor. Не є медичним діагнозом.", "Made with GlucoLuma Sensor. Not a medical diagnosis.", "GlucoLuma Sensor से बनाया गया। चिकित्सा निदान नहीं।"),
+        "modRunning" to arrayOf("Модуль датчика работает — всё в GlucoLuma", "Модуль датчика працює — усе в GlucoLuma", "Sensor module running — everything is in GlucoLuma", "सेंसर मॉड्यूल चल रहा है — सब GlucoLuma में"),
         "liveStop" to arrayOf("Выключить тревогу", "Вимкнути тривогу", "Stop alarm", "अलार्म बंद करें"),
         "ex_intro" to arrayOf("Редкие инструменты для опытных. Каждый открывается отдельно и возвращает сюда.", "Рідкісні інструменти для досвідчених. Кожен відкривається окремо і повертає сюди.", "Rarely needed tools. Each opens on its own and returns here.", "कम उपयोग होने वाले टूल। हर एक अलग खुलता है और यहीं लौटाता है।"),
         "ex_notif" to arrayOf("Уведомления и экран", "Сповіщення та екран", "Notifications and screen", "सूचनाएँ और स्क्रीन"),

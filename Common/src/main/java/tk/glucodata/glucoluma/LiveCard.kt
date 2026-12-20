@@ -129,6 +129,16 @@ object LiveCard {
             seed()
             val mgdl = toMgdl(glvalue)
             record(time, mgdl)
+            // Linked to GlucoLuma: GlucoLuma shows the glucose card; the module keeps only a quiet line.
+            if (!alarm && GlucoLumaLink.appHandlesAlarms()) {
+                b.setContentTitle("GlucoLuma Sensor")
+                b.setContentText(t("modRunning"))
+                b.setColor(Color.rgb(11, 138, 114))
+                b.setOnlyAlertOnce(true)
+                @Suppress("DEPRECATION") b.setPriority(Notification.PRIORITY_MIN)
+                b.setStyle(null)
+                return true
+            }
             val (lo, hi) = thresholds()
             val color = zoneColor(mgdl, lo, hi)
             val value = fmt(mgdl)

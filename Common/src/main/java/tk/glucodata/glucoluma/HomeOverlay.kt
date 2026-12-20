@@ -110,6 +110,21 @@ object HomeOverlay {
      */
     private fun openGlucoLumaInstead(a: MainActivity) {
         val i = a.intent ?: return
+        // A Libre scanned with NFC while GlucoLuma was open: let the engine read it, then go back.
+        if (i.action == android.nfc.NfcAdapter.ACTION_TECH_DISCOVERED || i.action == android.nfc.NfcAdapter.ACTION_NDEF_DISCOVERED ||
+            i.action == android.nfc.NfcAdapter.ACTION_TAG_DISCOVERED) {
+            val linked = a.getSharedPreferences("glucoluma", android.content.Context.MODE_PRIVATE).getBoolean("linkedApp", false)
+            if (linked && GlucoLumaLink.trusted(a) && !i.getBooleanExtra("glReturned", false)) {
+                i.putExtra("glReturned", true)
+                a.window.decorView.postDelayed({
+                    if (GlucoLumaEngine.openPanels() == 0) runCatching {
+                        a.packageManager.getLaunchIntentForPackage(GlucoLumaLink.APP)?.let { a.startActivity(it) }
+                        a.moveTaskToBack(true)
+                    }
+                }, 3000)
+            }
+            return
+        }
         if (i.action != android.content.Intent.ACTION_MAIN || i.categories?.contains(android.content.Intent.CATEGORY_LAUNCHER) != true) return
         i.removeCategory(android.content.Intent.CATEGORY_LAUNCHER)
         val linked = a.getSharedPreferences("glucoluma", android.content.Context.MODE_PRIVATE).getBoolean("linkedApp", false)
