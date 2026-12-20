@@ -6,70 +6,142 @@ package tk.glucodata.glucoluma
 
 import android.app.Activity
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
+import tk.glucodata.GlucoLumaEngine
+import tk.glucodata.glucoluma.companion.Companion
+import tk.glucodata.glucoluma.dexcom.G6Collector
+import tk.glucodata.glucoluma.dexcom.G6Protocol
 
 /**
- * Entry point for the GlucoLuma app: it can link its account to this sensor module,
- * ask for the status and open the sensor screens. Values themselves go out as the
- * public "glucodata.Minute" broadcast. Only the GlucoLuma app may link an account.
+ * Entry point for the GlucoLuma app. GlucoLuma shows every screen; this invisible activity
+ * carries out its requests here (link the account, add a sensor from a scanned code, list or
+ * end sensors, Bluetooth, Dexcom G6, companion mode) and answers with a result.
+ * Values themselves go out as the public "glucodata.Minute" broadcast.
+ * Commands that change anything are accepted only from the GlucoLuma app.
  */
 class ModuleActivity : Activity() {
     companion object {
         const val GLUCOLUMA = "com.luma.nightscout"
-        const val LINK = "ua.megakomp.glucoluma.sensor.LINK"
-        const val STATUS = "ua.megakomp.glucoluma.sensor.STATUS"
-        const val CONNECT = "ua.megakomp.glucoluma.sensor.CONNECT"
-        const val SENSORS = "ua.megakomp.glucoluma.sensor.SENSORS"
-        const val CODE = "ua.megakomp.glucoluma.sensor.CODE"
-        const val LIST = "ua.megakomp.glucoluma.sensor.LIST"
-        const val FINISH = "ua.megakomp.glucoluma.sensor.FINISH"
-        const val BT_RESTART = "ua.megakomp.glucoluma.sensor.BT_RESTART"
-        const val DIAG = "ua.megakomp.glucoluma.sensor.DIAG"
-        const val G6 = "ua.megakomp.glucoluma.sensor.G6"
-        const val COMPANION = "ua.megakomp.glucoluma.sensor.COMPANION"
+        private const val P = "ua.megakomp.glucoluma.sensor."
+        const val LINK = P + "LINK"
+        const val STATUS = P + "STATUS"
+        const val CONNECT = P + "CONNECT"
+        const val SENSORS = P + "SENSORS"
+        const val CODE = P + "CODE"
+        const val SI_TYPE = P + "SI_TYPE"
+        const val SI_TX = P + "SI_TX"
+        const val LIST = P + "LIST"
+        const val FINISH = P + "FINISH"
+        const val BT_RESTART = P + "BT_RESTART"
+        const val PERMS = P + "PERMS"
+        const val DIAG = P + "DIAG"
+        const val G6 = P + "G6"
+        const val G6_SET = P + "G6_SET"
+        const val G6_START = P + "G6_START"
+        const val G6_STATUS = P + "G6_STATUS"
+        const val COMPANION = P + "COMPANION"
+        const val COMP_STATUS = P + "COMP_STATUS"
+        const val COMP_SET = P + "COMP_SET"
+        private const val PERM_REQUEST = 7311
     }
+
+    private var waitingForPermission = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val caller = callingActivity?.packageName
+        val fromGlucoLuma = callingActivity?.packageName == GLUCOLUMA
+        val i = intent
         runCatching {
-            when (intent?.action) {
-                LINK -> if (caller == GLUCOLUMA) link() else setResult(RESULT_CANCELED)
-                STATUS -> setResult(RESULT_OK, status())
+            when (i?.action) {
+                STATUS -> ok(status())
+                LIST -> ok(Intent().putExtra("sensors", list()))
+                DIAG -> ok(Intent().putExtra("report", runCatching { GlucoLumaEngine.bluetoothReport() }.getOrDefault("")))
+                G6_STATUS -> ok(g6())
+                COMP_STATUS -> ok(companion())
                 CONNECT -> { HomeOverlay.pendingAction = "sensor"; home() }
                 SENSORS -> startActivity(Intent(this, GlucoLumaSensorsActivity::class.java))
-                // Commands below come only from the GlucoLuma app; the user stays in GlucoLuma.
-                CODE -> if (caller == GLUCOLUMA) {
-                    val code = intent.getStringExtra("code").orEmpty()
-                    if (code.isNotBlank()) {
-                        HomeOverlay.fromApp = true
-                        HomeOverlay.pendingAction = "code:$code"
-                        home()
-                        setResult(RESULT_OK)
-                    }
-                } else setResult(RESULT_CANCELED)
-                LIST -> setResult(RESULT_OK, Intent().putExtra("sensors", list()))
-                FINISH -> if (caller == GLUCOLUMA) {
-                    val ok = tk.glucodata.GlucoLumaEngine.finishSensor(intent.getStringExtra("serial").orEmpty())
-                    setResult(if (ok) RESULT_OK else RESULT_CANCELED, Intent().putExtra("sensors", list()))
-                } else setResult(RESULT_CANCELED)
-                BT_RESTART -> {
-                    val main = tk.glucodata.GlucoLumaEngine.main()
-                    if (main != null) tk.glucodata.GlucoLumaEngine.restartBluetooth(main)
-                    else { HomeOverlay.fromApp = true; HomeOverlay.pendingAction = "btRestart"; home() }
-                    setResult(RESULT_OK)
-                }
-                DIAG -> setResult(RESULT_OK, Intent().putExtra("report", runCatching { tk.glucodata.GlucoLumaEngine.bluetoothReport() }.getOrDefault("")))
                 G6 -> startActivity(Intent(this, GlucoLumaG6Activity::class.java))
                 COMPANION -> startActivity(Intent(this, GlucoLumaCompanionActivity::class.java))
-                else -> home()
+                else -> if (!fromGlucoLuma) { setResult(RESULT_CANCELED); if (i?.action == null) home() } else when (i.action) {
+                    LINK -> link()
+                    CODE -> code(i.getStringExtra("code").orEmpty())
+                    SI_TYPE -> ok(Intent().putExtra("status",
+                        GlucoLumaEngine.setSiSubtype(i.getStringExtra("name").orEmpty(), i.getIntExtra("subtype", 0))).also { afterAdd(it) })
+                    SI_TX -> ok(Intent().putExtra("status",
+                        GlucoLumaEngine.siTransmitter(i.getStringExtra("name").orEmpty(), i.getStringExtra("code").orEmpty(), i.getBooleanExtra("reset", true))).also { afterAdd(it) })
+                    FINISH -> {
+                        val done = GlucoLumaEngine.finishSensor(i.getStringExtra("serial").orEmpty())
+                        setResult(if (done) RESULT_OK else RESULT_CANCELED, Intent().putExtra("sensors", list()))
+                    }
+                    BT_RESTART -> { btRestart(); ok(Intent()) }
+                    PERMS -> if (askPermissions()) return
+                    G6_SET -> { G6Collector.configure(this, i.getStringExtra("id")); ok(g6()) }
+                    G6_START -> {
+                        val code = i.getStringExtra("code").orEmpty()
+                        if (G6Protocol.validCode(code)) G6Collector.startSensor(this, code)
+                        ok(g6())
+                    }
+                    COMP_SET -> { Companion.setOn(this, i.getBooleanExtra("on", true)); ok(companion()) }
+                    else -> setResult(RESULT_CANCELED)
+                }
             }
         }.onFailure { setResult(RESULT_CANCELED) }
-        finish()
+        if (!waitingForPermission) finish()
     }
+
+    private fun ok(data: Intent) = setResult(RESULT_OK, data)
 
     private fun home() = startActivity(Intent().setClassName(this, "tk.glucodata.MainActivity")
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
+
+    private fun btRestart() {
+        val main = GlucoLumaEngine.main()
+        if (main != null) GlucoLumaEngine.restartBluetooth(main)
+        else { HomeOverlay.fromApp = true; HomeOverlay.pendingAction = "btRestart"; home() }
+    }
+
+    /** After a sensor is added, make sure the engine actually searches for it over Bluetooth. */
+    private fun afterAdd(result: Intent) {
+        if (result.getStringExtra("status") == "added" && !GlucoLumaEngine.usesBluetooth()) btRestart()
+    }
+
+    /** A code scanned in GlucoLuma. Rare kinds that need the engine's own window go there. */
+    private fun code(code: String) {
+        if (code.isBlank()) { setResult(RESULT_CANCELED); return }
+        val r = GlucoLumaEngine.addCode(code)
+        val out = Intent().putExtra("status", r[0]).putExtra("name", r[1]).putExtra("extra", r[2])
+        when (r[0]) {
+            "added" -> afterAdd(out)
+            "gs3", "mirror", "meter" -> {
+                // GS3 asks for the account id, mirrors and meters have their own setup windows.
+                HomeOverlay.fromApp = true
+                HomeOverlay.pendingAction = "code:$code"
+                if (r[0] == "gs3") HomeOverlay.pendingAction = "gs3:" + r[1]
+                home()
+            }
+        }
+        ok(out)
+    }
+
+    private fun askPermissions(): Boolean {
+        val need = if (Build.VERSION.SDK_INT >= 31)
+            arrayOf(android.Manifest.permission.BLUETOOTH_SCAN, android.Manifest.permission.BLUETOOTH_CONNECT)
+        else arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION)
+        val missing = need.filter { checkSelfPermission(it) != android.content.pm.PackageManager.PERMISSION_GRANTED }
+        if (missing.isEmpty() || Build.VERSION.SDK_INT < 23) { ok(Intent().putExtra("granted", true)); return false }
+        waitingForPermission = true
+        requestPermissions(missing.toTypedArray(), PERM_REQUEST)
+        return true
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        val granted = grantResults.isNotEmpty() && grantResults.all { it == android.content.pm.PackageManager.PERMISSION_GRANTED }
+        ok(Intent().putExtra("granted", granted))
+        if (granted) runCatching { btRestart() }
+        finish()
+    }
 
     private fun link() {
         val i = intent
@@ -83,13 +155,26 @@ class ModuleActivity : Activity() {
         }
         i.getStringExtra("lang")?.takeIf { it.isNotBlank() }?.let { GlucoLuma.setLanguage(this, it) }
         getSharedPreferences("glucoluma", MODE_PRIVATE).edit().putBoolean("linkedApp", true).apply()
-        setResult(RESULT_OK, status())
+        ok(status())
     }
 
     /** Sensors as lines "name\ttext\t1|0" (1 = active). */
     private fun list(): ArrayList<String> = ArrayList(
-        runCatching { tk.glucodata.GlucoLumaEngine.sensors().map { it.joinToString("\t") { s -> s.replace('\t', ' ') } } }.getOrDefault(emptyList())
+        runCatching { GlucoLumaEngine.sensors().map { it.joinToString("\t") { s -> s.replace('\t', ' ') } } }.getOrDefault(emptyList())
     )
+
+    private fun g6(): Intent = Intent()
+        .putExtra("id", G6Collector.transmitterId(this))
+        .putExtra("status", G6Collector.status)
+        .putExtra("sensorState", G6Collector.sensorState)
+        .putExtra("lastTime", G6Collector.lastTime)
+        .putExtra("lastMgdl", G6Collector.lastMgdl)
+        .putExtra("battery", G6Collector.battery)
+
+    private fun companion(): Intent = Intent()
+        .putExtra("on", Companion.isOn(this))
+        .putExtra("access", Companion.hasAccess(this))
+        .putExtra("listener", "$packageName/" + tk.glucodata.glucoluma.companion.CompanionListener::class.java.name)
 
     private fun status(): Intent {
         val last = runCatching { SensorData.latest() }.getOrNull()
@@ -101,5 +186,6 @@ class ModuleActivity : Activity() {
             .putExtra("lastTime", last?.time ?: 0L)
             .putExtra("lastMgdl", last?.mgdl ?: 0.0)
             .putExtra("linked", GlucoLuma.email(this) != null)
+            .putExtra("bluetooth", GlucoLumaEngine.usesBluetooth())
     }
 }

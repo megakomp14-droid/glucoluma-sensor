@@ -130,6 +130,11 @@ object HomeOverlay {
     @JvmStatic var fromApp = false
 
     fun handle(a: MainActivity, action: String) {
+        if (action.startsWith("gs3:")) {
+            GlucoLumaEngine.gs3Number(a, action.removePrefix("gs3:"))
+            fromApp = false
+            return
+        }
         if (action.startsWith("code:")) {
             val ok = GlucoLumaEngine.connectCode(a, action.removePrefix("code:"))
             // Return to GlucoLuma unless the engine asks something (sensor type, transmitter id).

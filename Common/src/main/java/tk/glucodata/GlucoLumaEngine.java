@@ -31,6 +31,87 @@ public final class GlucoLumaEngine {
         }
     }
 
+    /**
+     * Adds a sensor from a code scanned in the GlucoLuma app, without engine windows.
+     * Returns {status, name, extra}; status is added, subtype (SIBIONICS GS1: region needed),
+     * gs3 (needs the engine window), mirror, meter or unknown.
+     */
+    public static String[] addCode(String code) {
+        try {
+            if (code.endsWith("MirrorJuggluco")) return new String[]{"mirror", "", ""};
+            int[] idx = {-1};
+            String name = Natives.addSIscangetName(code, idx);
+            if (name != null && name.length() > 0) {
+                long p = Natives.str2sensorptr(name);
+                int type = Natives.getSensorptrLibreVersion(p);
+                if (type == 0x10) return new String[]{"subtype", name, String.valueOf(Natives.getSensorptrSiSubtype(p))};
+                if (type == 0x15) return new String[]{"gs3", name, ""};
+                deviceAdded();
+                return new String[]{"added", name, ""};
+            }
+            if (idx[0] >= 0) return new String[]{"meter", "", String.valueOf(idx[0])};
+        } catch (Throwable e) {
+            Log.stack("GlucoLumaEngine", e);
+        }
+        return new String[]{"unknown", "", ""};
+    }
+
+    /** GS3: the engine window that asks for the SIBIONICS account id. */
+    public static boolean gs3Number(MainActivity act, String name) {
+        try {
+            Class<?> c = Class.forName("tk.glucodata.GetGS3ID");
+            java.lang.reflect.Method m = c.getDeclaredMethod("gs3Number", String.class, MainActivity.class);
+            m.setAccessible(true);
+            m.invoke(null, name, act);
+            return true;
+        } catch (Throwable e) {
+            Log.stack("GlucoLumaEngine", e);
+            return false;
+        }
+    }
+
+    /** SIBIONICS GS1 region: 0 Europe, 1 Hematonix, 2 China, 3 SIBIONICS 2 (needs the transmitter code). */
+    public static String setSiSubtype(String name, int subtype) {
+        try {
+            long p = Natives.str2sensorptr(name);
+            if (p == 0L) return "unknown";
+            Natives.setSensorptrSiSubtype(p, subtype);
+            if (subtype == 3) return "transmitter";
+            deviceAdded();
+            return "added";
+        } catch (Throwable e) {
+            Log.stack("GlucoLumaEngine", e);
+            return "unknown";
+        }
+    }
+
+    /** SIBIONICS 2: the code on the transmitter. */
+    public static String siTransmitter(String name, String code, boolean reset) {
+        try {
+            long p = Natives.str2sensorptr(name);
+            if (p == 0L) return "unknown";
+            Natives.setSensorptrResetSibionics2(p, reset);
+            if (Natives.siSensorptrTransmitterScan(p, code)) { deviceAdded(); return "added"; }
+            Natives.finishfromSensorptr(p);
+            SensorBluetooth.sensorEnded(name);
+        } catch (Throwable e) {
+            Log.stack("GlucoLumaEngine", e);
+        }
+        return "unknown";
+    }
+
+    /** Same as after a scan in the engine, without its permission windows (GlucoLuma asks for those). */
+    static void deviceAdded() {
+        if (Natives.getusebluetooth()) {
+            SensorBluetooth.updateDevices();
+            if (SuperGattCallback.glucosealarms != null) SuperGattCallback.glucosealarms.setLossAlarm();
+        } else {
+            Natives.updateUsedSensors();
+        }
+        Applic.wakemirrors();
+        MainActivity.tocalendarapp = true;
+    }
+
     /** Lets an engine panel (opened on top of everything) handle Back first. */
     public static boolean back(MainActivity activity) {
         return activity.backinapp();
@@ -97,6 +178,11 @@ public final class GlucoLumaEngine {
     private static String tm(java.text.SimpleDateFormat f, long t) { return t == 0L ? "—" : f.format(new java.util.Date(t)); }
 
     /** Keep reconnecting to the sensor at once after every drop (Juggluco's "Autoconnect"). */
+    /** Whether the engine reads sensors over Bluetooth at all. */
+    public static boolean usesBluetooth() {
+        try { return Natives.getusebluetooth(); } catch (Throwable e) { return false; }
+    }
+
     public static void keepConnected() {
         try {
             if (!Natives.getAndroid13()) {
