@@ -101,9 +101,15 @@ object GlucoLumaLink {
         p(c).edit().putLong("ack", System.currentTimeMillis()).putLong("ackValue", time).apply()
     }
 
-    /** GlucoLuma is alive and confirming values: it sounds the alarms, the module stays quiet. */
+    /**
+     * Since 2026-12-21 the module's engine sounds every alarm on the wearer's phone (configured
+     * from GlucoLuma), so it never stays quiet for GlucoLuma. Kept for the old ACK logic.
+     */
     @JvmStatic
-    fun appHandlesAlarms(): Boolean = runCatching {
+    fun appHandlesAlarms(): Boolean = false
+
+    @JvmStatic
+    fun appHandlesAlarmsOld(): Boolean = runCatching {
         val c = Applic.app
         c.getSharedPreferences("glucoluma", Context.MODE_PRIVATE).getBoolean("linkedApp", false) &&
             trusted(c) && System.currentTimeMillis().let { now ->

@@ -43,6 +43,9 @@ class ModuleActivity : Activity() {
         const val COMPANION = P + "COMPANION"
         const val COMP_STATUS = P + "COMP_STATUS"
         const val COMP_SET = P + "COMP_SET"
+        const val ALARMS_GET = P + "ALARMS_GET"
+        const val ALARMS_SET = P + "ALARMS_SET"
+        const val ALARM_TEST = P + "ALARM_TEST"
         private const val PERM_REQUEST = 7311
     }
 
@@ -76,6 +79,9 @@ class ModuleActivity : Activity() {
                         setResult(if (done) RESULT_OK else RESULT_CANCELED, Intent().putExtra("sensors", list()))
                     }
                     BT_RESTART -> { btRestart(); ok(Intent()) }
+                    ALARMS_GET -> ok(AlarmBridge.get())
+                    ALARMS_SET -> { AlarmBridge.set(i); ok(AlarmBridge.get()) }
+                    ALARM_TEST -> { AlarmBridge.test(i.getIntExtra("kind", 0), i.getBooleanExtra("on", true)); ok(Intent()) }
                     PERMS -> if (askPermissions()) return
                     G6_SET -> { G6Collector.configure(this, i.getStringExtra("id")); ok(g6()) }
                     G6_START -> {

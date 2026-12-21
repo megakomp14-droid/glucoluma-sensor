@@ -171,6 +171,9 @@
                 <action android:name="ua.megakomp.glucoluma.sensor.G6_STATUS" />
                 <action android:name="ua.megakomp.glucoluma.sensor.COMP_STATUS" />
                 <action android:name="ua.megakomp.glucoluma.sensor.COMP_SET" />
+                <action android:name="ua.megakomp.glucoluma.sensor.ALARMS_GET" />
+                <action android:name="ua.megakomp.glucoluma.sensor.ALARMS_SET" />
+                <action android:name="ua.megakomp.glucoluma.sensor.ALARM_TEST" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
