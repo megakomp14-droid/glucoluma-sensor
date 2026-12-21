@@ -630,11 +630,23 @@ static void stopGlucoseAlarm() {
     void mksound(int kind) {
         final Ringtone ring=//rings[kind];
                 mkring(Natives.readring(kind),kind);
-        final int duration=Natives.readalarmduration(kind);
+        int duration=Natives.readalarmduration(kind);
         final boolean flash=Natives.alarmhasflash(kind);
         final boolean sound=Natives.alarmhassound(kind);
         final boolean vibration=Natives.alarmhasvibration(kind);
-        final boolean dist= isWearable || getalarmdisturb(kind);
+        boolean dist= isWearable || getalarmdisturb(kind);
+        // GlucoLuma night mode (22:00–07:00): glucose alarms play longer and always through Do Not Disturb.
+        final boolean glucosealarm=kind<2||kind>4;
+        final int hour=java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+        if(glucosealarm&&(hour>=22||hour<7)) { duration=Math.max(duration,60); dist=true; }
+        // Tell GlucoLuma (it shows the alarm on the watch too).
+        try {
+            android.content.Intent tell=new android.content.Intent("com.luma.nightscout.MODULE_ALARM").setPackage("com.luma.nightscout");
+            tell.putExtra("kind",kind);
+            var g=SuperGattCallback.previousglucose;
+            if(g!=null) tell.putExtra("value",g.value);
+            Applic.app.sendBroadcast(tell);
+        } catch(Throwable th) { Log.stack(LOG_ID,"tell GlucoLuma",th); }
 
         playringhier(ring,duration,sound,flash,vibration,dist,kind);
     }

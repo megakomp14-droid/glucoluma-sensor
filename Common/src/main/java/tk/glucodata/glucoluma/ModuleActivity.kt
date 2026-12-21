@@ -45,6 +45,8 @@ class ModuleActivity : Activity() {
         const val COMP_SET = P + "COMP_SET"
         const val ALARMS_GET = P + "ALARMS_GET"
         const val BATTERY = P + "BATTERY"
+        const val FIX = P + "FIX"
+        const val HISTORY = P + "HISTORY"
         const val ALARMS_SET = P + "ALARMS_SET"
         const val ALARM_TEST = P + "ALARM_TEST"
         private const val PERM_REQUEST = 7311
@@ -81,6 +83,20 @@ class ModuleActivity : Activity() {
                     }
                     BT_RESTART -> { btRestart(); ok(Intent()) }
                     ALARMS_GET -> ok(AlarmBridge.get())
+                    // Opens the one system page that gives the module what it lacks (see status()).
+                    FIX -> { fix(i.getStringExtra("what").orEmpty()); ok(Intent()) }
+                    // Readings of the last hours, to fill gaps in GlucoLuma after a break.
+                    HISTORY -> {
+                        // Read off the main thread (the engine's local server), then answer.
+                        waitingForPermission = true
+                        Thread {
+                            val h = runCatching { SensorData.localHistory(300) }.getOrDefault(emptyList())
+                            runOnUiThread {
+                                ok(Intent().putExtra("times", h.map { it.time }.toLongArray()).putExtra("mgdl", h.map { it.mgdl }.toDoubleArray()))
+                                finish()
+                            }
+                        }.start()
+                    }
                     BATTERY -> {
                         // Ask Android to let the module run without battery limits (values every minute, night alarms).
                         @android.annotation.SuppressLint("BatteryLife")
@@ -198,6 +214,18 @@ class ModuleActivity : Activity() {
         .putExtra("access", CompanionMode.hasAccess(this))
         .putExtra("listener", "$packageName/" + tk.glucodata.glucoluma.companion.CompanionListener::class.java.name)
 
+    private fun fix(what: String) {
+        val pkg = android.net.Uri.parse("package:$packageName")
+        val i = when (what) {
+            "notif" -> Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)
+            "dnd" -> Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
+            "full" -> if (Build.VERSION.SDK_INT >= 34) Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, pkg) else null
+            "bt" -> Intent(android.bluetooth.BluetoothAdapter.ACTION_REQUEST_ENABLE)
+            else -> null
+        } ?: Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg)
+        runCatching { startActivity(i) }.onFailure { runCatching { startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg)) } }
+    }
+
     private fun status(): Intent {
         val last = runCatching { SensorData.latest() }.getOrNull()
         val version = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull() ?: "?"
@@ -210,5 +238,9 @@ class ModuleActivity : Activity() {
             .putExtra("linked", GlucoLuma.email(this) != null)
             .putExtra("bluetooth", GlucoLumaEngine.usesBluetooth())
             .putExtra("batteryOk", runCatching { getSystemService(android.os.PowerManager::class.java).isIgnoringBatteryOptimizations(packageName) }.getOrDefault(true))
+            .putExtra("notifOk", runCatching { androidx.core.app.NotificationManagerCompat.from(this).areNotificationsEnabled() }.getOrDefault(true))
+            .putExtra("dndOk", runCatching { getSystemService(android.app.NotificationManager::class.java).isNotificationPolicyAccessGranted }.getOrDefault(true))
+            .putExtra("fullOk", runCatching { if (Build.VERSION.SDK_INT >= 34) getSystemService(android.app.NotificationManager::class.java).canUseFullScreenIntent() else true }.getOrDefault(true))
+            .putExtra("btOn", runCatching { getSystemService(android.bluetooth.BluetoothManager::class.java).adapter?.isEnabled ?: true }.getOrDefault(true))
     }
 }
