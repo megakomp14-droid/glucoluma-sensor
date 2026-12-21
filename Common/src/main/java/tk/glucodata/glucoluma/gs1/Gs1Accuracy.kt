@@ -39,6 +39,75 @@ object Gs1Accuracy {
     /** The open estimate without a finger-prick: temperature-corrected raw figure minus the rough gap. */
     fun openEstimate(r: Gs1Reading) = temperatureCorrectedMmol(r.rawMmol, r.temperatureC) - ROUGH_CALIBRATION_GAP_MMOL
 
+    /**
+     * Self-tuning: for each sensor a straight line official ≈ a + b·tc is learned from the pairs
+     * seen so far (only earlier pairs, so the CSV shows honest, forward-looking accuracy).
+     * Below 120 pairs, or with an implausible line, the rough estimate is used. Records only —
+     * nothing the user sees depends on it yet.
+     */
+    private const val MIN_PAIRS = 120
+    private const val KEEP = 0.99984   // older pairs fade: half weight after about 3 days of minutes
+
+    /** Learned line for one sensor: (a, b, pairs) or null while too few / implausible. */
+    private fun line(p: android.content.SharedPreferences, s: String): Triple<Double, Double, Long>? {
+        val n = p.getLong("gs1fit_n_$s", 0L)
+        if (n < MIN_PAIRS) return null
+        val sx = p.getFloat("gs1fit_sx_$s", 0f).toDouble(); val sy = p.getFloat("gs1fit_sy_$s", 0f).toDouble()
+        val sxx = p.getFloat("gs1fit_sxx_$s", 0f).toDouble(); val sxy = p.getFloat("gs1fit_sxy_$s", 0f).toDouble()
+        val w = (1 - Math.pow(KEEP, n.toDouble())) / (1 - KEEP)   // total weight of the faded pairs
+        val den = w * sxx - sx * sx
+        if (abs(den) < 1e-6) return null
+        val b = (w * sxy - sx * sy) / den
+        val a = (sy - b * sx) / w
+        if (b !in 0.4..1.6 || a !in -6.0..6.0) return null
+        return Triple(a, b, n)
+    }
+
+    /** The open figure: learned per-sensor line once there is enough data, else the rough estimate. */
+    fun learnedEstimate(c: Context, sensor: String, r: Gs1Reading): Double {
+        val l = line(prefs(c), sensor) ?: return openEstimate(r)
+        return l.first + l.second * temperatureCorrectedMmol(r.rawMmol, r.temperatureC)
+    }
+
+    private fun learn(c: Context, sensor: String, tc: Double, official: Double) {
+        val p = prefs(c)
+        val e = p.edit()
+        e.putLong("gs1fit_n_$sensor", p.getLong("gs1fit_n_$sensor", 0L) + 1)
+        fun upd(k: String, v: Double) { e.putFloat(k, (p.getFloat(k, 0f) * KEEP + v).toFloat()) }
+        upd("gs1fit_sx_$sensor", tc); upd("gs1fit_sy_$sensor", official)
+        upd("gs1fit_sxx_$sensor", tc * tc); upd("gs1fit_sxy_$sensor", tc * official)
+        e.apply()
+    }
+
+    /** First run with self-tuning: learn from the pairs already in the file. */
+    private fun seedOnce(c: Context) {
+        val p = prefs(c)
+        if (p.getBoolean("gs1fitSeeded", false)) return
+        p.edit().putBoolean("gs1fitSeeded", true).apply()
+        val f = file(c)
+        if (!f.exists()) return
+        f.bufferedReader().useLines { lines ->
+            lines.drop(1).forEach { l ->
+                val x = l.split(',')
+                if (x.size >= 12) {
+                    val tc = x[6].toDoubleOrNull(); val off = x[8].toDoubleOrNull()
+                    if (tc != null && off != null && off > 1.0) learn(c, x[1], tc, off)
+                }
+            }
+        }
+    }
+
+    /** Current learned lines for reports: "sensor a=… b=… n=…". */
+    @JvmStatic fun fitText(c: Context = Applic.app): String = runCatching {
+        val p = prefs(c)
+        p.all.keys.filter { it.startsWith("gs1fit_n_") }.joinToString(";") { k ->
+            val s = k.removePrefix("gs1fit_n_")
+            val l = line(p, s)
+            if (l == null) "$s learning n=${p.getLong(k, 0L)}"
+            else String.format(Locale.US, "%s a=%.3f b=%.3f n=%d", s, l.first, l.second, l.third)
+        }
+    }.getOrDefault("")
+
     /** Every frame from a SIBIONICS sensor, before the vendor library sees it. */
     @JvmStatic
     fun onFrame(sensor: String?, frame: ByteArray?, now: Long) {
@@ -68,7 +137,9 @@ object Gs1Accuracy {
             val official = mgdlTenths / 10.0 / MGDL
             val r = p.r
             val tc = temperatureCorrectedMmol(r.rawMmol, r.temperatureC)
-            val open = openEstimate(r)
+            val open = runCatching { learnedEstimate(Applic.app, sensor, r) }.getOrDefault(openEstimate(r))
+            runCatching { seedOnce(Applic.app) }
+            runCatching { learn(Applic.app, sensor, tc, official) }
             val diff = open - official
             val f = file()
             val time = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(now))

@@ -34,6 +34,13 @@ object GlucoLumaWatchdog {
     @JvmStatic fun noticeOn(): Boolean = prefs().getBoolean("lossNotice", true)
     @JvmStatic fun setNoticeOn(on: Boolean) { prefs().edit().putBoolean("lossNotice", on).apply(); if (!on) cancel() }
     @Volatile private var lostNotedAt = 0L
+    /** Learned: reconnects alone have healed this phone much less often than a new search. */
+    private fun skipReconnect(): Boolean {
+        val p = prefs()
+        val byReconnect = p.getInt("wd_heal_1", 0)
+        val bySearch = p.getInt("wd_heal_2", 0) + p.getInt("wd_heal_3", 0) + p.getInt("wd_heal_4", 0)
+        return bySearch >= 3 && byReconnect * 3 < bySearch
+    }
 
     @JvmStatic
     fun start() {
@@ -63,7 +70,12 @@ object GlucoLumaWatchdog {
         val last = tk.glucodata.glucoluma.SensorData.latest()?.time ?: return
         val age = System.currentTimeMillis() - last
         if (age < 2 * 60_000L) {
-            if (level > 0) { tk.glucodata.glucoluma.Reporter.event("healed", "level=$level"); cancel() }
+            if (level > 0) {
+                tk.glucodata.glucoluma.Reporter.event("healed", "level=$level")
+                // Learn which step brings this phone back, to start with it next time.
+                runCatching { prefs().edit().putInt("wd_heal_$level", prefs().getInt("wd_heal_$level", 0) + 1).apply() }
+                cancel()
+            }
             level = 0; return
         }
         val min = age / 60_000L
@@ -89,6 +101,15 @@ object GlucoLumaWatchdog {
                     if (SensorBluetooth.blueone == null) SensorBluetooth.start(true) else { SensorBluetooth.updateDevices(); SensorBluetooth.goscan() }
                 }
                 tk.glucodata.glucoluma.Reporter.event("watchdog_rescan", "minutes=$min")
+            }
+            age >= 2 * 60_000L && level < 1 && skipReconnect() -> {
+                // On this phone a plain reconnect rarely helps: search again at once.
+                level = 2
+                runCatching {
+                    if (!Natives.getusebluetooth()) return@runCatching
+                    if (SensorBluetooth.blueone == null) SensorBluetooth.start(true) else { SensorBluetooth.updateDevices(); SensorBluetooth.goscan() }
+                }
+                tk.glucodata.glucoluma.Reporter.event("watchdog_rescan", "minutes=$min learned")
             }
             age >= 2 * 60_000L && level < 1 -> {
                 level = 1
