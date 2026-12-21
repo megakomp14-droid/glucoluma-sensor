@@ -51,9 +51,15 @@ object Reporter {
         if (!::app.isInitialized) return
         val p = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val now = System.currentTimeMillis()
-        if (now - p.getLong("k_$kind", 0L) < SAME_KIND_GAP_MS) return
-        p.edit().putLong("k_$kind", now).apply()
-        Thread { runCatching { post(body(kind, message, "").toString()) } }.start()
+        if (now - p.getLong("k_$kind", 0L) < SAME_KIND_GAP_MS) {
+            // Not sent now, but counted: the next report of this kind says how many were skipped.
+            p.edit().putInt("c_$kind", p.getInt("c_$kind", 0) + 1).apply()
+            return
+        }
+        val skipped = p.getInt("c_$kind", 0)
+        p.edit().putLong("k_$kind", now).putInt("c_$kind", 0).apply()
+        val text = if (skipped > 0) "$message (+$skipped more in the last hour)" else message
+        Thread { runCatching { post(body(kind, text, "").toString()) } }.start()
     }
 
     private fun stack(e: Throwable) = StringWriter().also { e.printStackTrace(PrintWriter(it)) }.toString().take(8000)
@@ -66,7 +72,7 @@ object Reporter {
     @Suppress("DEPRECATION")
     private fun body(kind: String, message: String, stack: String) = JSONObject()
         .put("app", appName)
-        .put("version", runCatching { app.packageManager.getPackageInfo(app.packageName, 0).let { "${it.versionName} (${it.versionCode})" } }.getOrDefault("?"))
+        .put("version", runCatching { app.packageManager.getPackageInfo(app.packageName, 0).let { "${it.versionName} (${it.versionCode}) " + java.text.SimpleDateFormat("MMdd-HHmm", java.util.Locale.US).format(java.util.Date(it.lastUpdateTime)) } }.getOrDefault("?"))
         .put("model", "${Build.MANUFACTURER} ${Build.MODEL}")
         .put("android", Build.VERSION.RELEASE)
         .put("install", installId())
