@@ -47,10 +47,30 @@ object GlucoLumaWatchdog {
         if (started) return
         started = true
         Applic.scheduler.scheduleWithFixedDelay({ runCatching { tick() }.onFailure { Log.stack(TAG, it) } }, 90, 60, TimeUnit.SECONDS)
+        keepAlive()
+    }
+
+    /**
+     * A system alarm every 5 minutes, also in deep sleep (Doze): if Android ever stops this
+     * service, the alarm starts it again; while it runs, the alarm is simply moved on.
+     */
+    private fun keepAlive() {
+        runCatching {
+            val c = Applic.app
+            val am = c.getSystemService(android.app.AlarmManager::class.java)
+            val pi = PendingIntent.getBroadcast(c, 77124,
+                Intent(c, NumAlarm::class.java).setAction("ua.megakomp.glucoluma.sensor.KEEP"),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            val at = System.currentTimeMillis() + 5 * 60_000L
+            val exact = android.os.Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()
+            if (exact) am.setExactAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, at, pi)
+            else am.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, at, pi)
+        }.onFailure { Log.stack(TAG, it) }
     }
 
     private fun tick() {
         val c = Applic.app
+        keepAlive()
         // GS1 double-check data also goes out from here (and says if there is none).
         runCatching { tk.glucodata.glucoluma.gs1.Gs1Report.maybeSend(c) }
         if (!tk.glucodata.glucoluma.SensorData.hasSensor()) { level = 0; return }
