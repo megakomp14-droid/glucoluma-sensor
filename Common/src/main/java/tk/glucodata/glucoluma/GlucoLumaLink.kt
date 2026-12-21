@@ -75,7 +75,7 @@ object GlucoLumaLink {
      * GlucoLuma only. If GlucoLuma is removed, the icon comes back so the module stays reachable.
      */
     @JvmStatic
-    fun updateLauncher(c: Context = Applic.app) = runCatching {
+    fun updateLauncher(c: Context = Applic.app) { runCatching {
         val linked = c.getSharedPreferences("glucoluma", Context.MODE_PRIVATE).getBoolean("linkedApp", false)
         val app = runCatching { c.packageManager.getPackageInfo(APP, 0); true }.getOrDefault(false)
         val hide = linked && app && trusted(c)
@@ -85,7 +85,7 @@ object GlucoLumaLink {
                    else android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
         if (pm.getComponentEnabledSetting(alias) != want)
             pm.setComponentEnabledSetting(alias, want, android.content.pm.PackageManager.DONT_KILL_APP)
-    }
+    } }
 
     fun pinned(c: Context) = p(c).getString("cert", null) != null
 
@@ -141,6 +141,8 @@ class AckReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == GlucoLumaLink.ACK)
             GlucoLumaLink.acked(context, intent.getStringExtra("token"), intent.getLongExtra("time", 0L))
+        // GlucoLuma saw no values for a while: the process is now awake; let the watchdog look at once.
+        if (intent.action == "ua.megakomp.glucoluma.sensor.WAKE") runCatching { tk.glucodata.GlucoLumaWatchdog.start() }
         // "Stop" pressed in GlucoLuma: silence the module's own alarm too.
         if (intent.action == GlucoLumaLink.STOP_ALARM && GlucoLumaLink.tokenOk(context, intent.getStringExtra("token")))
             runCatching { tk.glucodata.Notify.stopalarm() }

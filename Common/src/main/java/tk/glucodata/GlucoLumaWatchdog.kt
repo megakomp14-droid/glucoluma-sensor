@@ -1,0 +1,99 @@
+/*
+ * GlucoLuma Sensor — based on Juggluco by Jaap Korthals Altes.
+ * Copyright (C) 2026 CWLL «SC.MEGAKOMP». GPL-3.0-or-later.
+ */
+package tk.glucodata
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.bluetooth.BluetoothManager
+import android.content.Intent
+import java.util.Locale
+import java.util.concurrent.TimeUnit
+
+/**
+ * Keeps values coming every minute without the user. Checked every minute inside the module:
+ *  3 min without a value  → reconnect the sensor;
+ *  6 min                  → search for it again (Bluetooth rebuilt);
+ *  10 min, or Bluetooth off → tell the user plainly what to do (the only time they are bothered).
+ * Every step is reported to GlucoLuma Cloud so problems are seen and fixed.
+ */
+object GlucoLumaWatchdog {
+    private const val TAG = "GlWatchdog"
+    private const val CHANNEL = "glucoluma_watchdog"
+    private const val NOTE_ID = 77123
+    @Volatile private var level = 0
+    @Volatile private var started = false
+    @Volatile private var btNoted = false
+
+    @JvmStatic
+    fun start() {
+        if (started) return
+        started = true
+        Applic.scheduler.scheduleWithFixedDelay({ runCatching { tick() }.onFailure { Log.stack(TAG, it) } }, 90, 60, TimeUnit.SECONDS)
+    }
+
+    private fun tick() {
+        val c = Applic.app
+        if (!tk.glucodata.glucoluma.SensorData.hasSensor()) { level = 0; return }
+        // Bluetooth switched off: nothing can be fixed silently — say so at once.
+        val bt = c.getSystemService(BluetoothManager::class.java)?.adapter
+        if (bt != null && !bt.isEnabled) {
+            if (!btNoted) { btNoted = true; notify(text("bt")); tk.glucodata.glucoluma.Reporter.event("bt_off") }
+            return
+        } else if (btNoted) { btNoted = false; cancel() }
+
+        val last = tk.glucodata.glucoluma.SensorData.latest()?.time ?: return
+        val age = System.currentTimeMillis() - last
+        if (age < 3 * 60_000L) {
+            if (level > 0) { tk.glucodata.glucoluma.Reporter.event("healed", "level=$level"); cancel() }
+            level = 0; return
+        }
+        val min = age / 60_000L
+        when {
+            age >= 10 * 60_000L && level < 3 -> {
+                level = 3; notify(text("lost").replace("{n}", min.toString()))
+                tk.glucodata.glucoluma.Reporter.event("watchdog_user", "minutes=$min")
+            }
+            age >= 6 * 60_000L && level < 2 -> {
+                level = 2
+                runCatching {
+                    if (!Natives.getusebluetooth()) return@runCatching
+                    if (SensorBluetooth.blueone == null) SensorBluetooth.start(true) else { SensorBluetooth.updateDevices(); SensorBluetooth.goscan() }
+                }
+                tk.glucodata.glucoluma.Reporter.event("watchdog_rescan", "minutes=$min")
+            }
+            age >= 3 * 60_000L && level < 1 -> {
+                level = 1
+                runCatching { SensorBluetooth.reconnectall() }
+                tk.glucodata.glucoluma.Reporter.event("watchdog_reconnect", "minutes=$min")
+            }
+        }
+    }
+
+    private fun text(k: String): String {
+        val ru = Locale.getDefault().language in setOf("ru", "uk", "be", "kk")
+        return when (k) {
+            "bt" -> if (ru) "Bluetooth выключен — показания сахара не приходят. Включите Bluetooth." else "Bluetooth is off — glucose readings are not coming. Turn Bluetooth on."
+            else -> if (ru) "Нет показаний сахара {n} мин. Держите телефон ближе к датчику и проверьте, что Bluetooth включён." else "No glucose readings for {n} min. Keep the phone near the sensor and check Bluetooth is on."
+        }
+    }
+
+    private fun notify(msg: String) {
+        val c = Applic.app
+        val nm = c.getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, "GlucoLuma", NotificationManager.IMPORTANCE_HIGH))
+        val open = c.packageManager.getLaunchIntentForPackage("com.luma.nightscout")
+            ?: Intent(c, MainActivity::class.java)
+        val pi = PendingIntent.getActivity(c, NOTE_ID, open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val n = android.app.Notification.Builder(c, CHANNEL)
+            .setSmallIcon(R.drawable.novalue).setContentTitle("GlucoLuma").setContentText(msg)
+            .setStyle(android.app.Notification.BigTextStyle().bigText(msg))
+            .setContentIntent(pi).setAutoCancel(true).build()
+        runCatching { nm.notify(NOTE_ID, n) }
+    }
+
+    private fun cancel() = runCatching { Applic.app.getSystemService(NotificationManager::class.java).cancel(NOTE_ID) }
+}

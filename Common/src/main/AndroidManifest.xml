@@ -143,6 +143,7 @@
             <intent-filter>
                 <action android:name="ua.megakomp.glucoluma.sensor.ACK" />
                 <action android:name="ua.megakomp.glucoluma.sensor.STOP_ALARM" />
+                <action android:name="ua.megakomp.glucoluma.sensor.WAKE" />
             </intent-filter>
         </receiver>
         <activity
