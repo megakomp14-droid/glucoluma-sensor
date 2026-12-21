@@ -786,6 +786,7 @@ public static    int stopprogram=0;
             tk.glucodata.glucoluma.GlucoLumaLink.applyOwnerTag();
             // SIBIONICS libraries are lost when the module is reinstalled: copy them again by themselves.
             tk.glucodata.glucoluma.SiLibs.autoImport(Applic.app);
+            tk.glucodata.glucoluma.GlucoLumaLink.updateLauncher(Applic.app);
             tk.glucodata.glucoluma.Reporter.install(Applic.app, "GlucoLuma Sensor");
             }, 5000L);
 

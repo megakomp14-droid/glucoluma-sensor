@@ -44,6 +44,7 @@ class ModuleActivity : Activity() {
         const val COMP_STATUS = P + "COMP_STATUS"
         const val COMP_SET = P + "COMP_SET"
         const val ALARMS_GET = P + "ALARMS_GET"
+        const val BATTERY = P + "BATTERY"
         const val ALARMS_SET = P + "ALARMS_SET"
         const val ALARM_TEST = P + "ALARM_TEST"
         private const val PERM_REQUEST = 7311
@@ -80,6 +81,15 @@ class ModuleActivity : Activity() {
                     }
                     BT_RESTART -> { btRestart(); ok(Intent()) }
                     ALARMS_GET -> ok(AlarmBridge.get())
+                    BATTERY -> {
+                        // Ask Android to let the module run without battery limits (values every minute, night alarms).
+                        @android.annotation.SuppressLint("BatteryLife")
+                        val ask = Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, android.net.Uri.parse("package:$packageName"))
+                        runCatching { startActivity(ask) }.onFailure {
+                            runCatching { startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:$packageName"))) }
+                        }
+                        ok(Intent())
+                    }
                     ALARMS_SET -> { AlarmBridge.set(i); ok(AlarmBridge.get()) }
                     ALARM_TEST -> { AlarmBridge.test(i.getIntExtra("kind", 0), i.getBooleanExtra("on", true)); ok(Intent()) }
                     PERMS -> if (askPermissions()) return
@@ -165,6 +175,7 @@ class ModuleActivity : Activity() {
         if (!GlucoLumaLink.trusted(this)) { setResult(RESULT_CANCELED, Intent().putExtra("error", "signature")); return }
         val token = GlucoLumaLink.link(this)
         getSharedPreferences("glucoluma", MODE_PRIVATE).edit().putBoolean("linkedApp", true).apply()
+        GlucoLumaLink.updateLauncher(this)
         GlucoLumaLink.applyOwnerTag()
         ok(status().putExtra("token", token).putExtra("ownerSecret", GlucoLumaLink.ownerSecret(this)))
     }
@@ -198,5 +209,6 @@ class ModuleActivity : Activity() {
             .putExtra("lastMgdl", last?.mgdl ?: 0.0)
             .putExtra("linked", GlucoLuma.email(this) != null)
             .putExtra("bluetooth", GlucoLumaEngine.usesBluetooth())
+            .putExtra("batteryOk", runCatching { getSystemService(android.os.PowerManager::class.java).isIgnoringBatteryOptimizations(packageName) }.getOrDefault(true))
     }
 }

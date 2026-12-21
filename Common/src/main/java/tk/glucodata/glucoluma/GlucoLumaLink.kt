@@ -68,7 +68,24 @@ object GlucoLumaLink {
     }
 
     /** A new GlucoLuma signature (for example the Google Play version): the user relinks from GlucoLuma. */
-    fun forget(c: Context) = p(c).edit().clear().apply()
+    fun forget(c: Context) { p(c).edit().clear().apply(); updateLauncher(c) }
+
+    /**
+     * The module has no icon of its own while it is linked to an installed GlucoLuma: people use
+     * GlucoLuma only. If GlucoLuma is removed, the icon comes back so the module stays reachable.
+     */
+    @JvmStatic
+    fun updateLauncher(c: Context = Applic.app) = runCatching {
+        val linked = c.getSharedPreferences("glucoluma", Context.MODE_PRIVATE).getBoolean("linkedApp", false)
+        val app = runCatching { c.packageManager.getPackageInfo(APP, 0); true }.getOrDefault(false)
+        val hide = linked && app && trusted(c)
+        val pm = c.packageManager
+        val alias = android.content.ComponentName(c.packageName, "tk.glucodata.Launcher")
+        val want = if (hide) android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+                   else android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
+        if (pm.getComponentEnabledSetting(alias) != want)
+            pm.setComponentEnabledSetting(alias, want, android.content.pm.PackageManager.DONT_KILL_APP)
+    }
 
     fun pinned(c: Context) = p(c).getString("cert", null) != null
 

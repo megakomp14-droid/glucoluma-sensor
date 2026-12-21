@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <resources><string name="language">uk</string>
     <string name="languagename">Мова</string>
-    <string name="app_name">GlucoLuma Sensor</string>
+    <string name="app_name">Служба датчика GlucoLuma</string>
     <string name="ok">OK</string>
     <string name="cancel">Скасувати</string>
     <string name="garmin_initialization_error">"Помилка ініціалізації Garmin connect SDK: "</string>
