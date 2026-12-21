@@ -14,10 +14,11 @@ import tk.glucodata.SuperGattCallback
  * GlucoLuma's alarm screen reads and changes the alarms of this module's engine, so on the
  * wearer's phone there is one set of alarms — the engine's — configured only in GlucoLuma.
  * Thresholds travel in mg/dL; the engine keeps them in the user's unit.
- * Kinds: 0 low, 1 high, 4 signal loss, 5 very low, 6 very high, 7 going low soon, 8 going high soon.
+ * Kinds: 0 low, 1 high, 2 every new value, 4 signal loss (its "suspension" = minutes without signal),
+ * 5 very low, 6 very high, 7 going low soon, 8 going high soon.
  */
 object AlarmBridge {
-    val KINDS = intArrayOf(0, 1, 5, 6, 7, 8, 4)
+    val KINDS = intArrayOf(0, 1, 5, 6, 7, 8, 4, 2)
     private const val MMOL = 18.0182f
 
     private fun toMgdl(v: Float) = if (Applic.unit == 1) v * MMOL else v
@@ -32,6 +33,9 @@ object AlarmBridge {
             .putExtra("prelow", toMgdl(Natives.alarmprelow())).putExtra("prelowOn", Natives.hasalarmprelow())
             .putExtra("prehigh", toMgdl(Natives.alarmprehigh())).putExtra("prehighOn", Natives.hasalarmprehigh())
             .putExtra("lossOn", Natives.hasalarmloss())
+            .putExtra("valueOn", Natives.hasvaluealarm())
+            .putExtra("soundType", Natives.getalarmSoundType())   // 0 alarm, 1 notification, 2 media
+            .putExtra("speak", Natives.speakalarms())
         for (k in KINDS) {
             val uri = Natives.readring(k)
             i.putExtra("uri_$k", uri)
@@ -50,8 +54,10 @@ object AlarmBridge {
         if (x.hasExtra("low")) {
             Natives.setalarms(fromMgdl(x.getFloatExtra("low", 70f)), fromMgdl(x.getFloatExtra("high", 180f)),
                 x.getBooleanExtra("lowOn", true), x.getBooleanExtra("highOn", true),
-                Natives.hasvaluealarm(), x.getBooleanExtra("lossOn", Natives.hasalarmloss()))
+                x.getBooleanExtra("valueOn", Natives.hasvaluealarm()), x.getBooleanExtra("lossOn", Natives.hasalarmloss()))
         }
+        if (x.hasExtra("soundType")) Natives.setalarmSoundType(x.getIntExtra("soundType", 0).coerceIn(0, 2))
+        if (x.hasExtra("speak")) Natives.setspeakalarms(x.getBooleanExtra("speak", false))
         if (x.hasExtra("verylow")) {
             Natives.setAdvancedAlarms(fromMgdl(x.getFloatExtra("verylow", 54f)), fromMgdl(x.getFloatExtra("veryhigh", 250f)),
                 x.getBooleanExtra("verylowOn", false), x.getBooleanExtra("veryhighOn", false),
