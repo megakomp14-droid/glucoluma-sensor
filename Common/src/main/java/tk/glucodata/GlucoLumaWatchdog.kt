@@ -14,9 +14,10 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Keeps values coming every minute without the user. Checked every minute inside the module:
- *  3 min without a value  → reconnect the sensor;
- *  6 min                  → search for it again (Bluetooth rebuilt);
- *  10 min, or Bluetooth off → tell the user plainly what to do (the only time they are bothered).
+ *  2 min without a value  → reconnect the sensor;
+ *  4 min                  → search for it again;
+ *  8 min, or Bluetooth off → tell the user plainly what to do (Bluetooth: one tap turns it on, reminded every 10 min);
+ *  12 min                 → rebuild the Bluetooth side once more.
  * Every step is reported to GlucoLuma Cloud so problems are seen and fixed.
  */
 object GlucoLumaWatchdog {
@@ -26,6 +27,7 @@ object GlucoLumaWatchdog {
     @Volatile private var level = 0
     @Volatile private var started = false
     @Volatile private var btNoted = false
+    @Volatile private var btNotedAt = 0L
 
     @JvmStatic
     fun start() {
@@ -42,23 +44,35 @@ object GlucoLumaWatchdog {
         // Bluetooth switched off: nothing can be fixed silently — say so at once.
         val bt = c.getSystemService(BluetoothManager::class.java)?.adapter
         if (bt != null && !bt.isEnabled) {
-            if (!btNoted) { btNoted = true; notify(text("bt")); tk.glucodata.glucoluma.Reporter.event("bt_off") }
+            // Remind every 10 minutes while it stays off; one tap asks Android to switch it on.
+            val now = System.currentTimeMillis()
+            if (!btNoted || now - btNotedAt >= 10 * 60_000L) {
+                if (!btNoted) tk.glucodata.glucoluma.Reporter.event("bt_off")
+                btNoted = true; btNotedAt = now
+                notify(text("bt"), enableBt = true)
+            }
             return
         } else if (btNoted) { btNoted = false; cancel() }
 
         val last = tk.glucodata.glucoluma.SensorData.latest()?.time ?: return
         val age = System.currentTimeMillis() - last
-        if (age < 3 * 60_000L) {
+        if (age < 2 * 60_000L) {
             if (level > 0) { tk.glucodata.glucoluma.Reporter.event("healed", "level=$level"); cancel() }
             level = 0; return
         }
         val min = age / 60_000L
         when {
-            age >= 10 * 60_000L && level < 3 -> {
+            age >= 12 * 60_000L && level < 4 -> {
+                // Still nothing after telling the user: rebuild the Bluetooth side once more.
+                level = 4
+                runCatching { if (Natives.getusebluetooth()) SensorBluetooth.start(true) }
+                tk.glucodata.glucoluma.Reporter.event("watchdog_restart", "minutes=$min")
+            }
+            age >= 8 * 60_000L && level < 3 -> {
                 level = 3; notify(text("lost").replace("{n}", min.toString()))
                 tk.glucodata.glucoluma.Reporter.event("watchdog_user", "minutes=$min")
             }
-            age >= 6 * 60_000L && level < 2 -> {
+            age >= 4 * 60_000L && level < 2 -> {
                 level = 2
                 runCatching {
                     if (!Natives.getusebluetooth()) return@runCatching
@@ -66,7 +80,7 @@ object GlucoLumaWatchdog {
                 }
                 tk.glucodata.glucoluma.Reporter.event("watchdog_rescan", "minutes=$min")
             }
-            age >= 3 * 60_000L && level < 1 -> {
+            age >= 2 * 60_000L && level < 1 -> {
                 level = 1
                 runCatching { SensorBluetooth.reconnectall() }
                 tk.glucodata.glucoluma.Reporter.event("watchdog_reconnect", "minutes=$min")
@@ -82,18 +96,23 @@ object GlucoLumaWatchdog {
         }
     }
 
-    private fun notify(msg: String) {
+    private fun notify(msg: String, enableBt: Boolean = false) {
         val c = Applic.app
         val nm = c.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CHANNEL, "GlucoLuma", NotificationManager.IMPORTANCE_HIGH))
         val open = c.packageManager.getLaunchIntentForPackage("com.luma.nightscout")
             ?: Intent(c, MainActivity::class.java)
-        val pi = PendingIntent.getActivity(c, NOTE_ID, open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        val target = if (enableBt) Intent(android.bluetooth.BluetoothAdapter.ACTION_REQUEST_ENABLE) else open
+        val pi = PendingIntent.getActivity(c, NOTE_ID, target.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val ru = Locale.getDefault().language in setOf("ru", "uk", "be", "kk")
         val n = android.app.Notification.Builder(c, CHANNEL)
             .setSmallIcon(R.drawable.novalue).setContentTitle("GlucoLuma").setContentText(msg)
             .setStyle(android.app.Notification.BigTextStyle().bigText(msg))
-            .setContentIntent(pi).setAutoCancel(true).build()
+            .setContentIntent(pi).setAutoCancel(true)
+            .setCategory(android.app.Notification.CATEGORY_ALARM)
+            .apply { if (enableBt) addAction(android.app.Notification.Action.Builder(null, if (ru) "Включить Bluetooth" else "Turn on Bluetooth", pi).build()) }
+            .build()
         runCatching { nm.notify(NOTE_ID, n) }
     }
 
