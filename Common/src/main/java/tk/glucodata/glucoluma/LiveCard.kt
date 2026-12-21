@@ -132,9 +132,14 @@ object LiveCard {
             // The wearer's phone shows this one card (GlucoLuma shows none there); a tap opens GlucoLuma.
             runCatching {
                 c.packageManager.getLaunchIntentForPackage(ModuleActivity.GLUCOLUMA)?.let { open ->
-                    if (GlucoLumaLink.trusted(c)) b.setContentIntent(android.app.PendingIntent.getActivity(c, 7712,
-                        open.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
-                        android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE))
+                    if (GlucoLumaLink.trusted(c)) {
+                        val pi = android.app.PendingIntent.getActivity(c, 7712,
+                            open.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                            android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE)
+                        b.setContentIntent(pi)
+                        // A sugar alarm wakes a locked screen and shows GlucoLuma over it.
+                        if (alarm) b.setFullScreenIntent(pi, true)
+                    }
                 }
             }
             val (lo, hi) = thresholds()

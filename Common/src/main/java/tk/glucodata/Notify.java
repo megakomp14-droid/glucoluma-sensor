@@ -895,6 +895,7 @@ static public boolean alertseparate=false;
                 GluNotBuilder.setCustomContentView(remoteViews);
             } else
                 GluNotBuilder.setContent(remoteViews);
+            if(glucosealarm&&!once) GluNotBuilder.setFullScreenIntent(intent,true);
             }
             }
     if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
