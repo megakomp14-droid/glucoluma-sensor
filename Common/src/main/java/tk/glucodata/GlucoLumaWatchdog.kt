@@ -15,9 +15,9 @@ import java.util.concurrent.TimeUnit
 /**
  * Keeps values coming every minute without the user. Checked every minute inside the module:
  *  2 min without a value  → reconnect the sensor;
- *  4 min                  → search for it again;
+ *  4 min                  → rebuild the Bluetooth side completely;
  *  8 min, or Bluetooth off → tell the user plainly what to do (Bluetooth: one tap turns it on, reminded every 10 min);
- *  12 min                 → rebuild the Bluetooth side once more.
+ *  12 min                 → rebuild it once more.
  * Every step is reported to GlucoLuma Cloud so problems are seen and fixed.
  */
 object GlucoLumaWatchdog {
@@ -115,10 +115,12 @@ object GlucoLumaWatchdog {
                 tk.glucodata.glucoluma.Reporter.event("watchdog_user", "minutes=$min")
             }
             age >= 4 * 60_000L && level < 2 -> {
+                // Reports show a fresh search alone rarely brings the sensor back: rebuild the
+                // Bluetooth side completely (what healed every long break so far).
                 level = 2
                 runCatching {
                     if (!Natives.getusebluetooth()) return@runCatching
-                    if (SensorBluetooth.blueone == null) SensorBluetooth.start(true) else { SensorBluetooth.updateDevices(); SensorBluetooth.goscan() }
+                    SensorBluetooth.start(true)
                 }
                 tk.glucodata.glucoluma.Reporter.event("watchdog_rescan", "minutes=$min")
             }
