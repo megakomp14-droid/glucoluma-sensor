@@ -34,6 +34,7 @@ class ModuleActivity : Activity() {
         const val LIST = P + "LIST"
         const val FINISH = P + "FINISH"
         const val BT_RESTART = P + "BT_RESTART"
+        const val FINGER = P + "FINGER"
         const val PERMS = P + "PERMS"
         const val DIAG = P + "DIAG"
         const val G6 = P + "G6"
@@ -82,6 +83,9 @@ class ModuleActivity : Activity() {
                         setResult(if (done) RESULT_OK else RESULT_CANCELED, Intent().putExtra("sensors", list()))
                     }
                     BT_RESTART -> { btRestart(); ok(Intent()) }
+                    // A meter value for the GS1 open formula (tuning only).
+                    FINGER -> ok(Intent().putExtra("used", tk.glucodata.glucoluma.gs1.Gs1Accuracy.onFinger(this,
+                        i.getDoubleExtra("mgdl", 0.0), i.getLongExtra("time", System.currentTimeMillis()))))
                     ALARMS_GET -> ok(AlarmBridge.get())
                     // Opens the one system page that gives the module what it lacks (see status()).
                     FIX -> { fix(i.getStringExtra("what").orEmpty()); ok(Intent()) }

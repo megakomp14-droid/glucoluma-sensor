@@ -79,6 +79,24 @@ object Gs1Accuracy {
         e.apply()
     }
 
+    private val lastTc = HashMap<String, Pair<Long, Double>>()
+
+    /**
+     * Finger-prick calibration: a meter value taken within 5 minutes of a GS1 reading is the best
+     * truth there is, so it counts like 10 library pairs in the per-sensor line. It only tunes
+     * the open formula; the values shown are not changed.
+     */
+    @JvmStatic
+    fun onFinger(c: Context, mgdl: Double, at: Long): Boolean {
+        if (mgdl < 40 || mgdl > 450) return false
+        val hit = synchronized(lastTc) { lastTc.entries.minByOrNull { abs(it.value.first - at) } } ?: return false
+        if (abs(hit.value.first - at) > 5 * 60_000L) return false
+        val finger = mgdl / MGDL
+        repeat(10) { learn(c, hit.key, hit.value.second, finger) }
+        tk.glucodata.glucoluma.Reporter.event("gs1_finger", String.format(Locale.US, "tc=%.2f finger=%.2f", hit.value.second, finger))
+        return true
+    }
+
     /** First run with self-tuning: learn from the pairs already in the file. */
     private fun seedOnce(c: Context) {
         val p = prefs(c)
@@ -138,6 +156,7 @@ object Gs1Accuracy {
             val r = p.r
             val tc = temperatureCorrectedMmol(r.rawMmol, r.temperatureC)
             val open = runCatching { learnedEstimate(Applic.app, sensor, r) }.getOrDefault(openEstimate(r))
+            synchronized(lastTc) { lastTc[sensor] = now to tc }
             runCatching { seedOnce(Applic.app) }
             runCatching { learn(Applic.app, sensor, tc, official) }
             val diff = open - official
