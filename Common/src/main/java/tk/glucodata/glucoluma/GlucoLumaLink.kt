@@ -123,7 +123,11 @@ object GlucoLumaLink {
      * from GlucoLuma), so it never stays quiet for GlucoLuma. Kept for the old ACK logic.
      */
     @JvmStatic
-    fun appHandlesAlarms(): Boolean = false
+    fun appHandlesAlarms(): Boolean = runCatching { System.currentTimeMillis() < p(Applic.app).getLong("snoozeUntil", 0L) }.getOrDefault(false)
+
+    /** Snoozed from GlucoLuma (quick tile): glucose alarms stay quiet until then; 0 cancels. */
+    fun snooze(c: Context, minutes: Int) =
+        p(c).edit().putLong("snoozeUntil", if (minutes > 0) System.currentTimeMillis() + minutes * 60_000L else 0L).apply()
 
     @JvmStatic
     fun appHandlesAlarmsOld(): Boolean = runCatching {
@@ -145,6 +149,9 @@ class AckReceiver : BroadcastReceiver() {
         if (intent.action == "ua.megakomp.glucoluma.sensor.WAKE") runCatching { tk.glucodata.GlucoLumaWatchdog.start() }
         // "Stop" pressed in GlucoLuma: silence the module's own alarm too.
         if (intent.action == GlucoLumaLink.STOP_ALARM && GlucoLumaLink.tokenOk(context, intent.getStringExtra("token")))
-            runCatching { tk.glucodata.Notify.stopalarm() }
+            runCatching {
+                tk.glucodata.Notify.stopalarm()
+                if (intent.hasExtra("snoozeMin")) GlucoLumaLink.snooze(context, intent.getIntExtra("snoozeMin", 0))
+            }
     }
 }
