@@ -104,7 +104,8 @@ internal class HomeUi(private val activity: tk.glucodata.MainActivity) {
         setContent {
             LumaTheme(dark = tk.glucodata.glucoluma.ui.ThemePref.dark()) {
                 androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
-                    Home()
+                    // GlucoLuma not on this phone: the short screen with the value, alarms and the invitation.
+                    if (LiteMode.active(activity)) LiteHome(activity) { connectOpen = true } else Home()
                     if (connectOpen) ConnectPanel(activity) { connectOpen = false }
                 }
             }

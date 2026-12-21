@@ -371,8 +371,11 @@ private void   processchanged(byte[] value) {
           askvalues(blue);
       return;
       }
-   handleGlucoseResult(res,timmsec);
-   tk.glucodata.glucoluma.gs1.Gs1Accuracy.onOfficial(SerialNumber, (int)(res & 0xFFFFFFFFL), timmsec);
+   final int libValue=(int)(res & 0xFFFFFFFFL);
+   // GlucoLuma: mode "ours" (set on the server) may show the open GS1 figure; otherwise unchanged.
+   final int shown=tk.glucodata.glucoluma.gs1.Gs1Params.choose(SerialNumber, libValue, timmsec);
+   handleGlucoseResult(shown==libValue?res:((res & 0xFFFFFFFF00000000L) | (shown & 0xFFFFFFFFL)),timmsec);
+   tk.glucodata.glucoluma.gs1.Gs1Accuracy.onOfficial(SerialNumber, libValue, timmsec);
    }
 /*
 void testchanged() {

@@ -65,8 +65,19 @@ object Gs1Accuracy {
 
     /** The open figure: learned per-sensor line once there is enough data, else the rough estimate. */
     fun learnedEstimate(c: Context, sensor: String, r: Gs1Reading): Double {
+        val tc = temperatureCorrectedMmol(r.rawMmol, r.temperatureC)
+        // The cloud's numbers come first (worked out on the server from many pairs).
+        Gs1Params.cloudEstimate(sensor, tc)?.let { return it }
         val l = line(prefs(c), sensor) ?: return openEstimate(r)
-        return l.first + l.second * temperatureCorrectedMmol(r.rawMmol, r.temperatureC)
+        return l.first + l.second * tc
+    }
+
+    /** Temperature-corrected figure of the frame that is waiting for its library value, if fresh. */
+    @JvmStatic
+    fun peekTc(sensor: String, now: Long): Double? {
+        val p = synchronized(pending) { pending[sensor] } ?: return null
+        if (now - p.at > 2 * 60_000L) return null
+        return temperatureCorrectedMmol(p.r.rawMmol, p.r.temperatureC)
     }
 
     private fun learn(c: Context, sensor: String, tc: Double, official: Double) {
@@ -132,6 +143,7 @@ object Gs1Accuracy {
         if (frame == null || sensor == null) return
         try {
             if (!isOn()) return
+            if (Gs1Params.mode(sensor) == "library") return
             val list = parseGlucoseFrame(frame)
             if (list == null) {
                 if (frame.size > 6) encryptedFrames++
@@ -149,6 +161,7 @@ object Gs1Accuracy {
     fun onOfficial(sensor: String?, mgdlTenths: Int, now: Long) {
         if (sensor == null || mgdlTenths <= 0) return
         try {
+            Gs1Params.maybeFetch(sensor)
             if (!isOn()) return
             val p = synchronized(pending) { pending.remove(sensor) } ?: return
             if (now - p.at > 2 * 60_000L) return

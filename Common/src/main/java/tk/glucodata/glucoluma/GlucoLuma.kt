@@ -40,6 +40,11 @@ object GlucoLuma {
     /** Called from MainActivity.onCreate: shows the GlucoLuma first-run screen once. */
     @JvmStatic
     fun maybeStartSetup(activity: Activity) {
+        // Without GlucoLuma on the phone: a friendly welcome once, no sign-in (that is in GlucoLuma).
+        if (LiteMode.active(activity)) {
+            if (!LiteMode.welcomed(activity)) activity.startActivity(Intent(activity, LiteWelcomeActivity::class.java))
+            return
+        }
         if (isConfigured(activity) || isSkipped(activity)) return
         activity.startActivity(Intent(activity, GlucoLumaSetupActivity::class.java))
     }
