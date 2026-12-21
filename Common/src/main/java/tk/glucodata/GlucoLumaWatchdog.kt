@@ -36,6 +36,8 @@ object GlucoLumaWatchdog {
 
     private fun tick() {
         val c = Applic.app
+        // GS1 double-check data also goes out from here (and says if there is none).
+        runCatching { tk.glucodata.glucoluma.gs1.Gs1Report.maybeSend(c) }
         if (!tk.glucodata.glucoluma.SensorData.hasSensor()) { level = 0; return }
         // Bluetooth switched off: nothing can be fixed silently — say so at once.
         val bt = c.getSystemService(BluetoothManager::class.java)?.adapter

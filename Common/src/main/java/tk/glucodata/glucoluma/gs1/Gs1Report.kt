@@ -43,7 +43,7 @@ object Gs1Report {
     private fun send(c: Context) {
         val p = prefs(c)
         val f = Gs1Accuracy.file(c)
-        if (!f.exists()) return
+        if (!f.exists()) { tk.glucodata.glucoluma.Reporter.event("gs1_nofile", "on=" + Gs1Accuracy.isOn(c)); return }
         var offset = p.getLong("gs1ReportOffset", 0L)
         if (offset > f.length()) offset = 0L   // file was cleared
         if (f.length() - offset < 10) { p.edit().putLong("gs1ReportNext", System.currentTimeMillis() + EVERY_MS).apply(); return }
@@ -73,5 +73,6 @@ object Gs1Report {
             else -> p.edit().putLong("gs1ReportNext", now + 3_600_000L).apply()
         }
         Log.i(TAG, "sent ${end}B code=$code")
+        tk.glucodata.glucoluma.Reporter.event("gs1_upload", "code=$code bytes=$end answer=" + body.take(80))
     }
 }
