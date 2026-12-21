@@ -36,7 +36,7 @@ object AlarmBridge {
             .putExtra("valueOn", Natives.hasvaluealarm())
             .putExtra("soundType", Natives.getalarmSoundType())   // 0 alarm, 1 notification, 2 media
             .putExtra("speak", Natives.speakalarms())
-            .putExtra("lossNotice", GlucoLumaWatchdog.noticeOn())
+            .putExtra("lossNotice", tk.glucodata.GlucoLumaWatchdog.noticeOn())
         for (k in KINDS) {
             val uri = Natives.readring(k)
             i.putExtra("uri_$k", uri)
@@ -59,7 +59,7 @@ object AlarmBridge {
         }
         if (x.hasExtra("soundType")) Natives.setalarmSoundType(x.getIntExtra("soundType", 0).coerceIn(0, 2))
         if (x.hasExtra("speak")) Natives.setspeakalarms(x.getBooleanExtra("speak", false))
-        if (x.hasExtra("lossNotice")) GlucoLumaWatchdog.setNoticeOn(x.getBooleanExtra("lossNotice", true))
+        if (x.hasExtra("lossNotice")) tk.glucodata.GlucoLumaWatchdog.setNoticeOn(x.getBooleanExtra("lossNotice", true))
         if (x.hasExtra("verylow")) {
             Natives.setAdvancedAlarms(fromMgdl(x.getFloatExtra("verylow", 54f)), fromMgdl(x.getFloatExtra("veryhigh", 250f)),
                 x.getBooleanExtra("verylowOn", false), x.getBooleanExtra("veryhighOn", false),
