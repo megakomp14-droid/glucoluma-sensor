@@ -129,15 +129,13 @@ object LiveCard {
             seed()
             val mgdl = toMgdl(glvalue)
             record(time, mgdl)
-            // Linked to GlucoLuma: GlucoLuma shows the glucose card; the module keeps only a quiet line.
-            if (!alarm && GlucoLumaLink.appHandlesAlarmsOld()) {
-                b.setContentTitle("GlucoLuma Sensor")
-                b.setContentText(t("modRunning"))
-                b.setColor(Color.rgb(11, 138, 114))
-                b.setOnlyAlertOnce(true)
-                @Suppress("DEPRECATION") b.setPriority(Notification.PRIORITY_MIN)
-                b.setStyle(null)
-                return true
+            // The wearer's phone shows this one card (GlucoLuma shows none there); a tap opens GlucoLuma.
+            runCatching {
+                c.packageManager.getLaunchIntentForPackage(ModuleActivity.GLUCOLUMA)?.let { open ->
+                    if (GlucoLumaLink.trusted(c)) b.setContentIntent(android.app.PendingIntent.getActivity(c, 7712,
+                        open.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                        android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE))
+                }
             }
             val (lo, hi) = thresholds()
             val color = zoneColor(mgdl, lo, hi)
