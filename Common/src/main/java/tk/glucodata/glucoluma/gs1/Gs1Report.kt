@@ -32,6 +32,21 @@ object Gs1Report {
     fun maybeSend(c: Context = Applic.app) {
         val p = prefs(c)
         val now = System.currentTimeMillis()
+        // A new module build tries at once instead of waiting out an old timer.
+        val ver = runCatching { c.packageManager.getPackageInfo(c.packageName, 0).lastUpdateTime }.getOrDefault(0L)
+        if (p.getLong("gs1ReportVer", 0L) != ver) p.edit().putLong("gs1ReportVer", ver).putLong("gs1ReportNext", 0L).apply()
+        // Hourly state report, so we can see from the server why nothing arrives.
+        if (now - p.getLong("gs1StateAt", 0L) > 3_600_000L) {
+            p.edit().putLong("gs1StateAt", now).apply()
+            runCatching {
+                val f = Gs1Accuracy.file(c)
+                val lines = if (f.exists()) runCatching { f.bufferedReader().useLines { it.count() } }.getOrDefault(-1) else 0
+                tk.glucodata.glucoluma.Reporter.event("gs1_state",
+                    "on=${Gs1Accuracy.isOn(c)} file=${f.exists()} bytes=${if (f.exists()) f.length() else 0} lines=$lines " +
+                    "sent=${p.getLong("gs1ReportOffset", 0L)} nextMin=${(p.getLong("gs1ReportNext", 0L) - now) / 60_000L} " +
+                    "plain=${Gs1Accuracy.plainFrames} enc=${Gs1Accuracy.encryptedFrames}")
+            }
+        }
         if (busy || now < p.getLong("gs1ReportNext", 0L)) return
         busy = true
         Thread {
