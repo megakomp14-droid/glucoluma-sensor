@@ -15,9 +15,9 @@ import java.util.concurrent.TimeUnit
 /**
  * Keeps values coming every minute without the user. Checked every minute inside the module:
  *  2 min without a value  → reconnect the sensor;
- *  4 min                  → rebuild the Bluetooth side completely;
- *  8 min, or Bluetooth off → tell the user plainly what to do (Bluetooth: one tap turns it on, reminded every 10 min);
- *  12 min                 → rebuild it once more.
+ *  3 min                  → rebuild the Bluetooth side completely;
+ *  6 min, or Bluetooth off → tell the user plainly what to do (Bluetooth: one tap turns it on);
+ *  8 min and every 5 min after → rebuild again until the sensor is back.
  * Every step is reported to GlucoLuma Cloud so problems are seen and fixed.
  */
 object GlucoLumaWatchdog {
@@ -34,6 +34,7 @@ object GlucoLumaWatchdog {
     @JvmStatic fun noticeOn(): Boolean = prefs().getBoolean("lossNotice", true)
     @JvmStatic fun setNoticeOn(on: Boolean) { prefs().edit().putBoolean("lossNotice", on).apply(); if (!on) cancel() }
     @Volatile private var lostNotedAt = 0L
+    @Volatile private var lastRebuildAt = 0L
     /** Learned: reconnects alone have healed this phone much less often than a new search. */
     private fun skipReconnect(): Boolean {
         val p = prefs()
@@ -99,22 +100,28 @@ object GlucoLumaWatchdog {
             level = 0; return
         }
         val min = age / 60_000L
+        // Still lost after every step: rebuild again every 5 minutes, without end, until it is back.
+        if (level >= 4 && System.currentTimeMillis() - lastRebuildAt >= 5 * 60_000L) {
+            lastRebuildAt = System.currentTimeMillis()
+            runCatching { if (Natives.getusebluetooth()) SensorBluetooth.start(true) }
+            tk.glucodata.glucoluma.Reporter.event("watchdog_restart", "minutes=$min again")
+        }
         // Still lost: a reminder at most every 30 minutes.
         if (level >= 3 && System.currentTimeMillis() - lostNotedAt >= 30 * 60_000L) {
             lostNotedAt = System.currentTimeMillis(); notify(text("lost").replace("{n}", min.toString()))
         }
         when {
-            age >= 12 * 60_000L && level < 4 -> {
+            age >= 8 * 60_000L && level < 4 -> {
                 // Still nothing after telling the user: rebuild the Bluetooth side once more.
-                level = 4
+                level = 4; lastRebuildAt = System.currentTimeMillis()
                 runCatching { if (Natives.getusebluetooth()) SensorBluetooth.start(true) }
                 tk.glucodata.glucoluma.Reporter.event("watchdog_restart", "minutes=$min")
             }
-            age >= 8 * 60_000L && level < 3 -> {
+            age >= 6 * 60_000L && level < 3 -> {
                 level = 3; lostNotedAt = System.currentTimeMillis(); notify(text("lost").replace("{n}", min.toString()))
                 tk.glucodata.glucoluma.Reporter.event("watchdog_user", "minutes=$min")
             }
-            age >= 4 * 60_000L && level < 2 -> {
+            age >= 3 * 60_000L && level < 2 -> {
                 // Reports show a fresh search alone rarely brings the sensor back: rebuild the
                 // Bluetooth side completely (what healed every long break so far).
                 level = 2
