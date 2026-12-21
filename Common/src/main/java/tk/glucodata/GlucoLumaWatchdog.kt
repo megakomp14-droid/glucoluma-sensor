@@ -29,6 +29,12 @@ object GlucoLumaWatchdog {
     @Volatile private var btNoted = false
     @Volatile private var btNotedAt = 0L
 
+    private fun prefs() = Applic.app.getSharedPreferences("glucoluma", android.content.Context.MODE_PRIVATE)
+    /** "Signal loss notice" switch, set from GlucoLuma's alarm screen. Healing itself always runs. */
+    @JvmStatic fun noticeOn(): Boolean = prefs().getBoolean("lossNotice", true)
+    @JvmStatic fun setNoticeOn(on: Boolean) { prefs().edit().putBoolean("lossNotice", on).apply(); if (!on) cancel() }
+    @Volatile private var lostNotedAt = 0L
+
     @JvmStatic
     fun start() {
         if (started) return
@@ -44,9 +50,9 @@ object GlucoLumaWatchdog {
         // Bluetooth switched off: nothing can be fixed silently — say so at once.
         val bt = c.getSystemService(BluetoothManager::class.java)?.adapter
         if (bt != null && !bt.isEnabled) {
-            // Remind every 10 minutes while it stays off; one tap asks Android to switch it on.
+            // One notice, reminded at most every 30 minutes while it stays off; one tap switches it on.
             val now = System.currentTimeMillis()
-            if (!btNoted || now - btNotedAt >= 10 * 60_000L) {
+            if (!btNoted || now - btNotedAt >= 30 * 60_000L) {
                 if (!btNoted) tk.glucodata.glucoluma.Reporter.event("bt_off")
                 btNoted = true; btNotedAt = now
                 notify(text("bt"), enableBt = true)
@@ -61,6 +67,10 @@ object GlucoLumaWatchdog {
             level = 0; return
         }
         val min = age / 60_000L
+        // Still lost: a reminder at most every 30 minutes.
+        if (level >= 3 && System.currentTimeMillis() - lostNotedAt >= 30 * 60_000L) {
+            lostNotedAt = System.currentTimeMillis(); notify(text("lost").replace("{n}", min.toString()))
+        }
         when {
             age >= 12 * 60_000L && level < 4 -> {
                 // Still nothing after telling the user: rebuild the Bluetooth side once more.
@@ -69,7 +79,7 @@ object GlucoLumaWatchdog {
                 tk.glucodata.glucoluma.Reporter.event("watchdog_restart", "minutes=$min")
             }
             age >= 8 * 60_000L && level < 3 -> {
-                level = 3; notify(text("lost").replace("{n}", min.toString()))
+                level = 3; lostNotedAt = System.currentTimeMillis(); notify(text("lost").replace("{n}", min.toString()))
                 tk.glucodata.glucoluma.Reporter.event("watchdog_user", "minutes=$min")
             }
             age >= 4 * 60_000L && level < 2 -> {
@@ -97,6 +107,7 @@ object GlucoLumaWatchdog {
     }
 
     private fun notify(msg: String, enableBt: Boolean = false) {
+        if (!noticeOn()) return
         val c = Applic.app
         val nm = c.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CHANNEL, "GlucoLuma", NotificationManager.IMPORTANCE_HIGH))
@@ -116,5 +127,5 @@ object GlucoLumaWatchdog {
         runCatching { nm.notify(NOTE_ID, n) }
     }
 
-    private fun cancel() = runCatching { Applic.app.getSystemService(NotificationManager::class.java).cancel(NOTE_ID) }
+    @JvmStatic fun cancel() { runCatching { Applic.app.getSystemService(NotificationManager::class.java).cancel(NOTE_ID) } }
 }
