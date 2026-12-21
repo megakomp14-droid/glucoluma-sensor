@@ -1,0 +1,55 @@
+# Watches GlucoLuma Cloud from outside every 5 minutes.
+# Two failed checks in a row open an issue (GitHub e-mails the repository owner);
+# the issue is closed automatically when the cloud answers again.
+name: Cloud monitor
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+concurrency:
+  group: cloud-monitor
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the cloud
+        id: probe
+        run: |
+          ok=0
+          for i in 1 2; do
+            code=$(curl -s -o /tmp/body -m 25 -w "%{http_code}" https://glucoluma.megakomp.com.ua/health || echo 000)
+            if [ "$code" = "200" ] && grep -q '"ok"' /tmp/body; then ok=1; break; fi
+            echo "attempt $i: HTTP $code"
+            sleep 40
+          done
+          echo "ok=$ok" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
+      - name: Open or close the alert issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          open=$(gh issue list -R "$REPO" --state open --label cloud-down --json number --jq '.[0].number // empty')
+          now=$(TZ=Asia/Kolkata date '+%Y-%m-%d %H:%M IST')
+          if [ "${{ steps.probe.outputs.ok }}" = "1" ]; then
+            if [ -n "$open" ]; then
+              gh issue comment "$open" -R "$REPO" --body "✅ Облако снова отвечает ($now)."
+              gh issue close "$open" -R "$REPO"
+            fi
+          else
+            if [ -z "$open" ]; then
+              gh label create cloud-down -R "$REPO" --color B60205 --description "GlucoLuma Cloud is not answering" 2>/dev/null || true
+              gh issue create -R "$REPO" --label cloud-down \
+                --title "⚠️ GlucoLuma Cloud не отвечает" \
+                --body "Проверка $now: https://glucoluma.megakomp.com.ua/health не ответила (HTTP ${{ steps.probe.outputs.code }}) два раза подряд. Телефоны копят показания и дозагрузят их, когда облако вернётся. Задача закроется сама, когда облако ответит."
+            fi
+          fi
