@@ -44,7 +44,11 @@ object Gs1Report {
                 tk.glucodata.glucoluma.Reporter.event("gs1_state",
                     "on=${Gs1Accuracy.isOn(c)} file=${f.exists()} bytes=${if (f.exists()) f.length() else 0} lines=$lines " +
                     "sent=${p.getLong("gs1ReportOffset", 0L)} nextMin=${(p.getLong("gs1ReportNext", 0L) - now) / 60_000L} " +
-                    "plain=${Gs1Accuracy.plainFrames} enc=${Gs1Accuracy.encryptedFrames} fit=${Gs1Accuracy.fitText(c)}")
+                    "plain=${Gs1Accuracy.plainFrames} enc=${Gs1Accuracy.encryptedFrames} fit=${Gs1Accuracy.fitText(c)} " +
+                    "srv=" + p.all.keys.filter { it.startsWith("gs1p_") }.joinToString(";") { k ->
+                        val s = k.removePrefix("gs1p_"); val g = Gs1Params.get(s, c)
+                        if (g == null) "$s none" else "$s ${g.mode} a=${g.a} b=${g.b} n=${g.n} ageMin=${(now - g.at) / 60_000L}"
+                    }.ifEmpty { "none" })
             }
         }
         if (busy || now < p.getLong("gs1ReportNext", 0L)) return
