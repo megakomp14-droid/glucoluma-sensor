@@ -21,7 +21,7 @@ import java.net.URL
 object Gs1Report {
     private const val TAG = "Gs1Report"
     private const val URL_CALIB = "https://glucoluma.megakomp.com.ua/v1/calib"
-    private const val EVERY_MS = 6 * 3_600_000L
+    private const val EVERY_MS = 3_600_000L
     private const val NOT_ENROLLED_MS = 3_600_000L
     private const val MAX_BYTES = 1_500_000
     @Volatile private var busy = false

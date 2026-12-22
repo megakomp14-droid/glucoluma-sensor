@@ -30,7 +30,7 @@ import kotlin.math.abs
 object Gs1Params {
     private const val TAG = "Gs1Params"
     private const val URL_PARAMS = "https://glucoluma.megakomp.com.ua/v1/calib/params"
-    private const val EVERY_MS = 3 * 3_600_000L
+    private const val EVERY_MS = 3_600_000L
     private const val RETRY_MS = 30 * 60_000L
     private const val MGDL = 18.0182
     @Volatile private var busy = false
