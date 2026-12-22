@@ -42,6 +42,24 @@ jobs:
           fi
           chmod +x gradlew
           ./gradlew --no-daemon --stacktrace assembleMobileLibre3SiDexGoogleRelease -Pabi=arm64-v8a -PlibreIndependent=true $SIGN
+      - name: Build Google Play bundle (AAB, arm64-v8a + armeabi-v7a, signed with the module key)
+        if: success()
+        env:
+          KS_PASS: ${{ secrets.SENSOR_KEYSTORE_PASSWORD }}
+        run: |
+          SIGN=""
+          if [ -f "$RUNNER_TEMP/glucoluma-sensor-release.jks" ]; then
+            SIGN="-Pthekeyfile=$RUNNER_TEMP/glucoluma-sensor-release.jks -Pthepassword=$KS_PASS -Pthekeypassword=$KS_PASS -Pthekeyalias=glucolumasensor"
+          fi
+          ./gradlew --no-daemon --stacktrace bundleMobileLibre3SiDexGoogleRelease -Pabi=all -PlibreIndependent=true $SIGN
+          AAB=$(find Common/build/outputs/bundle -name "*.aab" | head -1)
+          echo "AAB: $AAB"
+          cp "$AAB" "GlucoLuma-Sensor-Play-${GITHUB_RUN_NUMBER}.aab"
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: GlucoLuma-Sensor-aab
+          path: GlucoLuma-Sensor-Play-*.aab
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -58,7 +76,7 @@ jobs:
           cp "$APK" GlucoLuma-Sensor-test.apk
           cp "$APK" GlucoLuma-Sensor-site.apk
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest GlucoLuma-Sensor-test.apk GlucoLuma-Sensor-site.apk --title "GlucoLuma Sensor — site edition" --notes "Site edition (not for Google Play) from ${GITHUB_SHA::7}, based on Juggluco (GPL-3.0). SIBIONICS GS1 can use the vendor libraries copied on the user's own phone from an installed SIBIONICS or Juggluco app; none are included here. Source code: this repository." --prerelease
+          gh release create latest GlucoLuma-Sensor-test.apk GlucoLuma-Sensor-site.apk GlucoLuma-Sensor-Play-*.aab --title "GlucoLuma Sensor — site edition" --notes "Site edition (not for Google Play) from ${GITHUB_SHA::7}, based on Juggluco (GPL-3.0). SIBIONICS GS1 can use the vendor libraries copied on the user's own phone from an installed SIBIONICS or Juggluco app; none are included here. Source code: this repository." --prerelease
       - name: Test build of the "next" branch (separate pre-release, not the public download)
         if: success() && github.ref == 'refs/heads/next'
         env:
@@ -67,4 +85,4 @@ jobs:
           APK=$(find Common/build/outputs/apk -name "*.apk" | head -1)
           cp "$APK" GlucoLuma-Sensor-next.apk
           gh release delete next-test --yes --cleanup-tag || true
-          gh release create next-test GlucoLuma-Sensor-next.apk --target next --title "GlucoLuma Sensor — test build (next)" --notes "Test build from ${GITHUB_SHA::7}, not for general use. Based on Juggluco (GPL-3.0). Source code: this repository, branch next." --prerelease
+          gh release create next-test GlucoLuma-Sensor-next.apk GlucoLuma-Sensor-Play-*.aab --target next --title "GlucoLuma Sensor — test build (next)" --notes "Test build from ${GITHUB_SHA::7}, not for general use. Based on Juggluco (GPL-3.0). Source code: this repository, branch next." --prerelease

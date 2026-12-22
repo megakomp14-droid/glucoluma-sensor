@@ -55,6 +55,46 @@ object GlucoLumaWatchdog {
         // First look after 30 s: right after an update or reboot the sensor is usually lost.
         Applic.scheduler.scheduleWithFixedDelay({ runCatching { tick() }.onFailure { Log.stack(TAG, it) } }, 30, 30, TimeUnit.SECONDS)
         keepAlive()
+        scheduleStartupChecks()
+    }
+
+    private const val STARTUP_ACTION = "ua.megakomp.glucoluma.sensor.STARTUP_CHECK"
+
+    /**
+     * After an update or reboot the phone is often asleep (screen off), and the 30-second timer
+     * above does not run while it sleeps: the first fix came at 1 minute and the next only at the
+     * 5-minute keep-alive, so values were missing for 7-8 minutes. System alarms that wake the
+     * phone even in Doze make the fresh-start checks run on time: 50 s, 2 min, 3.5 min, 5 min, 6.5 min.
+     */
+    private fun scheduleStartupChecks() {
+        runCatching {
+            val c = Applic.app
+            val am = c.getSystemService(android.app.AlarmManager::class.java)
+            val exact = android.os.Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()
+            val now = System.currentTimeMillis()
+            longArrayOf(50_000L, 120_000L, 210_000L, 300_000L, 390_000L).forEachIndexed { i, d ->
+                val pi = PendingIntent.getBroadcast(c, 77130 + i,
+                    Intent(c, NumAlarm::class.java).setAction(STARTUP_ACTION),
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+                if (exact) am.setExactAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, now + d, pi)
+                else am.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, now + d, pi)
+            }
+        }.onFailure { Log.stack(TAG, it) }
+    }
+
+    /**
+     * Called from a system alarm (keep-alive or fresh-start check): runs one check at once while
+     * holding the phone awake for a short time, so a sleeping phone still heals the connection.
+     */
+    @JvmStatic
+    fun onAlarm(action: String?) {
+        if (action != STARTUP_ACTION && action != "ua.megakomp.glucoluma.sensor.KEEP") return
+        val pm = Applic.app.getSystemService(android.os.PowerManager::class.java)
+        val wl = runCatching { pm.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "GlucoLuma:watchdog").apply { acquire(40_000L) } }.getOrNull()
+        Applic.scheduler.execute {
+            try { if (started) tick() } catch (t: Throwable) { Log.stack(TAG, t) }
+            finally { runCatching { if (wl?.isHeld == true) wl.release() } }
+        }
     }
 
     /**

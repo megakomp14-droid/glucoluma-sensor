@@ -76,6 +76,8 @@ static final private String LOG_ID="NumAlarm";
 	if(!keeprunning.started) {
 		Applic.possiblybluetooth(context) ;
 		}
+	// GlucoLuma: keep-alive and fresh-start alarms run one connection check at once (also in Doze).
+	try { GlucoLumaWatchdog.onAlarm(action); } catch(Throwable th) { Log.stack(LOG_ID, th); }
         }
 
 static void killprogram(int ret) {
