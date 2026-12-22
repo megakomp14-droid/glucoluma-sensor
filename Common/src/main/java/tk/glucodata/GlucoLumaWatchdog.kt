@@ -43,12 +43,36 @@ object GlucoLumaWatchdog {
         return bySearch >= 3 && byReconnect * 3 < bySearch
     }
 
+    /** When this process started (after an update, a reboot or Android stopping it). */
+    @Volatile private var startedAt = 0L
+    @Volatile private var startupRebuilds = 0
+
     @JvmStatic
     fun start() {
         if (started) return
         started = true
-        Applic.scheduler.scheduleWithFixedDelay({ runCatching { tick() }.onFailure { Log.stack(TAG, it) } }, 90, 60, TimeUnit.SECONDS)
+        startedAt = System.currentTimeMillis()
+        // First look after 30 s: right after an update or reboot the sensor is usually lost.
+        Applic.scheduler.scheduleWithFixedDelay({ runCatching { tick() }.onFailure { Log.stack(TAG, it) } }, 30, 30, TimeUnit.SECONDS)
         keepAlive()
+    }
+
+    /**
+     * Fresh start (update, reboot): the first minutes after the process starts are when the
+     * sensor is most often not found again. Instead of the usual 2/3/7 minute steps, rebuild the
+     * Bluetooth side 45 s after start and then every 90 s, for up to 10 minutes.
+     * Returns true when it acted, so the usual steps wait.
+     */
+    private fun startupHeal(age: Long): Boolean {
+        val now = System.currentTimeMillis()
+        if (now - startedAt > 10 * 60_000L || now - startedAt < 45_000L || age < 60_000L) return false
+        if (now - lastRebuildAt < 90_000L) return true
+        lastRebuildAt = now
+        startupRebuilds++
+        if (level < 2) level = 2
+        runCatching { if (Natives.getusebluetooth()) SensorBluetooth.start(true) }
+        tk.glucodata.glucoluma.Reporter.event("watchdog_startup", "try=$startupRebuilds sinceStartS=${(now - startedAt) / 1000}")
+        return true
     }
 
     /**
@@ -99,6 +123,7 @@ object GlucoLumaWatchdog {
             }
             level = 0; return
         }
+        if (startupHeal(age)) return
         val min = age / 60_000L
         // Silent healing; the user hears about it only if all of it fails (12 min).
         // Still lost after the steps below: rebuild again every 5 minutes, without end, until it is back.

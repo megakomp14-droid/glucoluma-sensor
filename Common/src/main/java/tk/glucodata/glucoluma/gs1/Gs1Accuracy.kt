@@ -40,36 +40,13 @@ object Gs1Accuracy {
     fun openEstimate(r: Gs1Reading) = temperatureCorrectedMmol(r.rawMmol, r.temperatureC) - ROUGH_CALIBRATION_GAP_MMOL
 
     /**
-     * Self-tuning: for each sensor a straight line official ≈ a + b·tc is learned from the pairs
-     * seen so far (only earlier pairs, so the CSV shows honest, forward-looking accuracy).
-     * Below 120 pairs, or with an implausible line, the rough estimate is used. Records only —
-     * nothing the user sees depends on it yet.
+     * The open figure: a + b × temperature-corrected raw, with a and b from GlucoLuma Cloud
+     * (worked out there from all pairs). Before the cloud has answered, the rough estimate.
+     * Since 2026-12-22 nothing is fitted on the phone any more.
      */
-    private const val MIN_PAIRS = 120
-    private const val KEEP = 0.99984   // older pairs fade: half weight after about 3 days of minutes
-
-    /** Learned line for one sensor: (a, b, pairs) or null while too few / implausible. */
-    private fun line(p: android.content.SharedPreferences, s: String): Triple<Double, Double, Long>? {
-        val n = p.getLong("gs1fit_n_$s", 0L)
-        if (n < MIN_PAIRS) return null
-        val sx = p.getFloat("gs1fit_sx_$s", 0f).toDouble(); val sy = p.getFloat("gs1fit_sy_$s", 0f).toDouble()
-        val sxx = p.getFloat("gs1fit_sxx_$s", 0f).toDouble(); val sxy = p.getFloat("gs1fit_sxy_$s", 0f).toDouble()
-        val w = (1 - Math.pow(KEEP, n.toDouble())) / (1 - KEEP)   // total weight of the faded pairs
-        val den = w * sxx - sx * sx
-        if (abs(den) < 1e-6) return null
-        val b = (w * sxy - sx * sy) / den
-        val a = (sy - b * sx) / w
-        if (b !in 0.4..1.6 || a !in -6.0..6.0) return null
-        return Triple(a, b, n)
-    }
-
-    /** The open figure: learned per-sensor line once there is enough data, else the rough estimate. */
     fun learnedEstimate(c: Context, sensor: String, r: Gs1Reading): Double {
         val tc = temperatureCorrectedMmol(r.rawMmol, r.temperatureC)
-        // The cloud's numbers come first (worked out on the server from many pairs).
-        Gs1Params.cloudEstimate(sensor, tc)?.let { return it }
-        val l = line(prefs(c), sensor) ?: return openEstimate(r)
-        return l.first + l.second * tc
+        return Gs1Params.cloudEstimate(sensor, tc) ?: openEstimate(r)
     }
 
     /** Temperature-corrected figure of the frame that is waiting for its library value, if fresh. */
@@ -80,60 +57,40 @@ object Gs1Accuracy {
         return temperatureCorrectedMmol(p.r.rawMmol, p.r.temperatureC)
     }
 
-    private fun learn(c: Context, sensor: String, tc: Double, official: Double) {
-        val p = prefs(c)
-        val e = p.edit()
-        e.putLong("gs1fit_n_$sensor", p.getLong("gs1fit_n_$sensor", 0L) + 1)
-        fun upd(k: String, v: Double) { e.putFloat(k, (p.getFloat(k, 0f) * KEEP + v).toFloat()) }
-        upd("gs1fit_sx_$sensor", tc); upd("gs1fit_sy_$sensor", official)
-        upd("gs1fit_sxx_$sensor", tc * tc); upd("gs1fit_sxy_$sensor", tc * official)
-        e.apply()
-    }
+    private class Last(val at: Long, val tc: Double, val official: Double, val open: Double)
+    private val lastTc = HashMap<String, Last>()
 
-    private val lastTc = HashMap<String, Pair<Long, Double>>()
+    @JvmStatic fun fingerFile(c: Context = Applic.app): File = File(File(c.filesDir, "glucoluma").apply { mkdirs() }, "gs1_finger.csv")
+    const val FINGER_HEADER = "time_ms,sensor,finger_mmol,temp_corrected_mmol,official_mmol,open_mmol,gap_s"
 
     /**
-     * Finger-prick calibration: a meter value taken within 5 minutes of a GS1 reading is the best
-     * truth there is, so it counts like 10 library pairs in the per-sensor line. It only tunes
-     * the open formula; the values shown are not changed.
+     * Finger-prick check: a meter value taken within 5 minutes of a GS1 reading is the best truth
+     * there is. It is kept with that reading's figures and sent to GlucoLuma Cloud, which weighs it
+     * when it works out the formula. The values shown are not changed.
      */
     @JvmStatic
     fun onFinger(c: Context, mgdl: Double, at: Long): Boolean {
         if (mgdl < 40 || mgdl > 450) return false
-        val hit = synchronized(lastTc) { lastTc.entries.minByOrNull { abs(it.value.first - at) } } ?: return false
-        if (abs(hit.value.first - at) > 5 * 60_000L) return false
+        val hit = synchronized(lastTc) { lastTc.entries.minByOrNull { abs(it.value.at - at) } } ?: return false
+        val gap = abs(hit.value.at - at)
+        if (gap > 5 * 60_000L) return false
         val finger = mgdl / MGDL
-        repeat(10) { learn(c, hit.key, hit.value.second, finger) }
-        tk.glucodata.glucoluma.Reporter.event("gs1_finger", String.format(Locale.US, "tc=%.2f finger=%.2f", hit.value.second, finger))
+        val l = hit.value
+        val f = fingerFile(c)
+        synchronized(this) {
+            if (!f.exists() || f.length() == 0L) f.writeText(FINGER_HEADER + "\n")
+            f.appendText(String.format(Locale.US, "%d,%s,%.2f,%.2f,%.2f,%.2f,%d\n", at, hit.key, finger, l.tc, l.official, l.open, gap / 1000))
+        }
+        tk.glucodata.glucoluma.Reporter.event("gs1_finger", String.format(Locale.US, "finger=%.2f library=%.2f ours=%.2f", finger, l.official, l.open))
+        Gs1Report.maybeSend(c, soon = true)
         return true
     }
 
-    /** First run with self-tuning: learn from the pairs already in the file. */
-    private fun seedOnce(c: Context) {
-        val p = prefs(c)
-        if (p.getBoolean("gs1fitSeeded", false)) return
-        p.edit().putBoolean("gs1fitSeeded", true).apply()
-        val f = file(c)
-        if (!f.exists()) return
-        f.bufferedReader().useLines { lines ->
-            lines.drop(1).forEach { l ->
-                val x = l.split(',')
-                if (x.size >= 12) {
-                    val tc = x[6].toDoubleOrNull(); val off = x[8].toDoubleOrNull()
-                    if (tc != null && off != null && off > 1.0) learn(c, x[1], tc, off)
-                }
-            }
-        }
-    }
-
-    /** Current learned lines for reports: "sensor a=… b=… n=…". */
+    /** For reports: the numbers this phone got from the cloud. */
     @JvmStatic fun fitText(c: Context = Applic.app): String = runCatching {
-        val p = prefs(c)
-        p.all.keys.filter { it.startsWith("gs1fit_n_") }.joinToString(";") { k ->
-            val s = k.removePrefix("gs1fit_n_")
-            val l = line(p, s)
-            if (l == null) "$s learning n=${p.getLong(k, 0L)}"
-            else String.format(Locale.US, "%s a=%.3f b=%.3f n=%d", s, l.first, l.second, l.third)
+        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).all.keys.filter { it.startsWith("gs1p_") }.joinToString(";") { k ->
+            val s = k.removePrefix("gs1p_"); val g = Gs1Params.get(s, c)
+            if (g?.a == null) "$s cloud-none" else String.format(Locale.US, "%s cloud a=%.3f b=%.3f n=%d", s, g.a, g.b, g.n)
         }
     }.getOrDefault("")
 
@@ -171,9 +128,7 @@ object Gs1Accuracy {
             val r = p.r
             val tc = temperatureCorrectedMmol(r.rawMmol, r.temperatureC)
             val open = runCatching { learnedEstimate(Applic.app, sensor, r) }.getOrDefault(openEstimate(r))
-            synchronized(lastTc) { lastTc[sensor] = now to tc }
-            runCatching { seedOnce(Applic.app) }
-            runCatching { learn(Applic.app, sensor, tc, official) }
+            synchronized(lastTc) { lastTc[sensor] = Last(now, tc, official, open) }
             val diff = open - official
             val f = file()
             val time = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(now))

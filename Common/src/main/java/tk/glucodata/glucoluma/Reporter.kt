@@ -36,6 +36,8 @@ object Reporter {
             runCatching { crashFile().writeText(body("crash", "${e.javaClass.name}: ${e.message}", stack(e)).toString()) }
             previous?.uncaughtException(t, e)
         }
+        // Events still waiting from the last run.
+        flush()
         // A crash from the last run.
         Thread {
             runCatching {
@@ -59,7 +61,50 @@ object Reporter {
         val skipped = p.getInt("c_$kind", 0)
         p.edit().putLong("k_$kind", now).putInt("c_$kind", 0).apply()
         val text = if (skipped > 0) "$message (+$skipped more in the last hour)" else message
-        Thread { runCatching { post(body(kind, text, "").toString()) } }.start()
+        enqueue(body(kind, text, "").put("at", now / 1000))
+        flush()
+    }
+
+    // Events wait in a small file until the cloud has them: none are lost to a missing
+    // connection or to two events in the same second (all waiting ones go in one request).
+    private val lock = Any()
+    @Volatile private var flushing = false
+    private fun queueFile() = File(app.filesDir, "report_queue.jsonl")
+
+    private fun enqueue(o: JSONObject) = synchronized(lock) {
+        runCatching {
+            val f = queueFile()
+            val lines = if (f.exists()) f.readLines().filter { it.isNotBlank() } else emptyList()
+            // Keep at most the newest 200 waiting events.
+            val keep = (lines + o.toString()).takeLast(200)
+            f.writeText(keep.joinToString("\n", postfix = "\n"))
+        }
+    }
+
+    @JvmStatic
+    fun flush() {
+        if (!::app.isInitialized || flushing) return
+        flushing = true
+        Thread {
+            try {
+                repeat(5) {
+                    val batch = synchronized(lock) {
+                        val f = queueFile()
+                        if (!f.exists()) emptyList() else f.readLines().filter { it.isNotBlank() }.take(50)
+                    }
+                    if (batch.isEmpty()) return@Thread
+                    val body = "{\"batch\":[" + batch.joinToString(",") + "]}"
+                    val answer = runCatching { postRead(body) }.getOrNull() ?: return@Thread
+                    // An older cloud without batches: send them one by one, as before.
+                    if (!answer.contains("\"stored\"")) batch.forEach { runCatching { post(it) } }
+                    synchronized(lock) {
+                        val f = queueFile()
+                        val rest = f.readLines().filter { it.isNotBlank() }.drop(batch.size)
+                        if (rest.isEmpty()) f.delete() else f.writeText(rest.joinToString("\n", postfix = "\n"))
+                    }
+                }
+            } finally { flushing = false }
+        }.start()
     }
 
     private fun stack(e: Throwable) = StringWriter().also { e.printStackTrace(PrintWriter(it)) }.toString().take(8000)
@@ -77,6 +122,18 @@ object Reporter {
         .put("android", Build.VERSION.RELEASE)
         .put("install", installId())
         .put("kind", kind).put("message", message.take(1000)).put("stack", stack)
+
+    /** POST and return the answer's text, or null when the cloud did not take it. */
+    private fun postRead(json: String): String? {
+        val conn = (URL(URL_REPORT).openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"; doOutput = true; connectTimeout = 15_000; readTimeout = 15_000
+            setRequestProperty("Content-Type", "application/json")
+        }
+        return try {
+            conn.outputStream.use { it.write(json.toByteArray()) }
+            if (conn.responseCode in 200..299) conn.inputStream.bufferedReader().readText() else null
+        } finally { conn.disconnect() }
+    }
 
     private fun post(json: String): Boolean {
         val conn = (URL(URL_REPORT).openConnection() as HttpURLConnection).apply {

@@ -28,10 +28,11 @@ object Gs1Report {
 
     private fun prefs(c: Context) = c.getSharedPreferences("glucoluma", Context.MODE_PRIVATE)
 
-    @JvmStatic
-    fun maybeSend(c: Context = Applic.app) {
+    @JvmStatic @JvmOverloads
+    fun maybeSend(c: Context = Applic.app, soon: Boolean = false) {
         val p = prefs(c)
         val now = System.currentTimeMillis()
+        if (soon) p.edit().putLong("gs1ReportNext", 0L).apply()   // a finger check goes out at once
         // A new module build tries at once instead of waiting out an old timer.
         val ver = runCatching { c.packageManager.getPackageInfo(c.packageName, 0).lastUpdateTime }.getOrDefault(0L)
         if (p.getLong("gs1ReportVer", 0L) != ver) p.edit().putLong("gs1ReportVer", ver).putLong("gs1ReportNext", 0L).apply()
@@ -60,6 +61,7 @@ object Gs1Report {
     }
 
     private fun send(c: Context) {
+        runCatching { sendFingers(c) }.onFailure { Log.stack(TAG, it) }
         val p = prefs(c)
         val f = Gs1Accuracy.file(c)
         if (!f.exists()) { tk.glucodata.glucoluma.Reporter.event("gs1_nofile", "on=" + Gs1Accuracy.isOn(c)); return }
@@ -93,5 +95,28 @@ object Gs1Report {
         }
         Log.i(TAG, "sent ${end}B code=$code")
         tk.glucodata.glucoluma.Reporter.event("gs1_upload", "code=$code bytes=$end answer=" + body.take(80))
+    }
+
+    /** Finger checks (gs1_finger.csv) to /v1/calib/finger; only the lines not sent yet. */
+    private fun sendFingers(c: Context) {
+        val p = prefs(c)
+        val f = Gs1Accuracy.fingerFile(c)
+        if (!f.exists()) return
+        var offset = p.getLong("gs1FingerOffset", 0L)
+        if (offset > f.length()) offset = 0L
+        if (f.length() - offset < 10) return
+        val bytes = RandomAccessFile(f, "r").use { r -> r.seek(offset); ByteArray((r.length() - offset).toInt().coerceAtMost(200_000)).also { r.readFully(it) } }
+        val end = bytes.lastIndexOf('\n'.code.toByte()) + 1
+        if (end <= 0) return
+        val conn = (URL("$URL_CALIB/finger").openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"; doOutput = true; connectTimeout = 20_000; readTimeout = 30_000
+            setRequestProperty("Content-Type", "text/csv; charset=utf-8")
+            setRequestProperty("X-GL-Owner", GlucoLumaLink.ownerSecret(c))
+        }
+        conn.outputStream.use { it.write(bytes, 0, end) }
+        val code = conn.responseCode
+        conn.disconnect()
+        if (code == 200) p.edit().putLong("gs1FingerOffset", offset + end).apply()
+        tk.glucodata.glucoluma.Reporter.event("gs1_finger_upload", "code=$code bytes=$end")
     }
 }
