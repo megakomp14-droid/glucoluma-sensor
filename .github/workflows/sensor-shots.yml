@@ -2,6 +2,8 @@ name: Sensor screenshots (emulator)
 
 on:
   workflow_dispatch:
+  push:
+    branches: [shots]
 
 permissions:
   contents: read
