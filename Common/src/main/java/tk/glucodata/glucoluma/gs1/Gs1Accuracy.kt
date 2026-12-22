@@ -151,6 +151,7 @@ object Gs1Accuracy {
             }
             if (!isChecksumValid(frame)) return
             plainFrames++
+            runCatching { Gs1History.onRecords(sensor, list, now) }
             val newest = list.maxByOrNull { it.index } ?: return
             synchronized(pending) { pending[sensor] = Pending(newest, now) }
         } catch (e: Throwable) { Log.stack(TAG, e) }
@@ -162,6 +163,7 @@ object Gs1Accuracy {
         if (sensor == null || mgdlTenths <= 0) return
         try {
             Gs1Params.maybeFetch(sensor)
+            Gs1History.maybeSend()
             if (!isOn()) return
             val p = synchronized(pending) { pending.remove(sensor) } ?: return
             if (now - p.at > 2 * 60_000L) return
