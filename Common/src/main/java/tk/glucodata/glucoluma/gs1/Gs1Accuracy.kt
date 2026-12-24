@@ -81,6 +81,36 @@ object Gs1Accuracy {
 
     private val lastTc = HashMap<String, Pair<Long, Double>>()
 
+    /** The newest open figure: sensor, time (ms), mmol/L. Shown next to the official value on the home screen. */
+    @Volatile @JvmStatic var latestOpen: Triple<String, Long, Double>? = null
+        private set
+
+    /**
+     * The open figure over the last [sinceMs] from the double-check file, for the dashed line on the
+     * home chart: (time ms, mmol/L), only for the sensor of the newest line. Reads just the file's tail.
+     */
+    @JvmStatic
+    fun openHistory(c: Context, sinceMs: Long): List<Pair<Long, Double>> = runCatching {
+        val f = file(c)
+        if (!f.exists()) return emptyList()
+        val tail = java.io.RandomAccessFile(f, "r").use { r ->
+            val n = minOf(r.length(), 400_000L)
+            r.seek(r.length() - n)
+            ByteArray(n.toInt()).also { r.readFully(it) }
+        }
+        val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
+        val from = System.currentTimeMillis() - sinceMs
+        val rows = String(tail).split('\n').drop(1).mapNotNull { l ->
+            val x = l.split(',')
+            if (x.size < 12) return@mapNotNull null
+            val t = runCatching { fmt.parse(x[0])?.time }.getOrNull() ?: return@mapNotNull null
+            val open = x[7].toDoubleOrNull() ?: return@mapNotNull null
+            if (t < from || open < 1.0 || open > 30.0) null else Triple(x[1], t, open)
+        }
+        val sensor = rows.lastOrNull()?.first ?: return emptyList()
+        rows.filter { it.first == sensor }.map { it.second to it.third }
+    }.getOrDefault(emptyList())
+
     /**
      * Finger-prick calibration: a meter value taken within 5 minutes of a GS1 reading is the best
      * truth there is, so it counts like 10 library pairs in the per-sensor line. It only tunes
@@ -157,6 +187,7 @@ object Gs1Accuracy {
             val tc = temperatureCorrectedMmol(r.rawMmol, r.temperatureC)
             val open = runCatching { learnedEstimate(Applic.app, sensor, r) }.getOrDefault(openEstimate(r))
             synchronized(lastTc) { lastTc[sensor] = now to tc }
+            latestOpen = Triple(sensor, now, open)
             runCatching { seedOnce(Applic.app) }
             runCatching { learn(Applic.app, sensor, tc, official) }
             val diff = open - official

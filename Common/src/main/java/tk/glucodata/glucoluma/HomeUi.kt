@@ -145,11 +145,19 @@ internal class HomeUi(private val activity: tk.glucodata.MainActivity) {
         }
         var cloudLast by remember { mutableStateOf<Reading?>(null) }
         var hasSensor by remember { mutableStateOf(true) }
+        // GS1 double check: our open formula as a thin dashed line (experiment, nothing else depends on it).
+        var openLine by remember { mutableStateOf<List<Reading>>(emptyList()) }
         LaunchedEffect(Unit) {
             while (true) {
                 hasSensor = SensorData.hasSensor()
                 val h = withContext(Dispatchers.IO) { SensorData.localHistory() }
                 if (h.isNotEmpty()) history = h
+                openLine = if (tk.glucodata.glucoluma.gs1.Gs1Accuracy.isOn(activity) && tk.glucodata.glucoluma.gs1.Gs1Accuracy.latestOpen != null)
+                    withContext(Dispatchers.IO) {
+                        tk.glucodata.glucoluma.gs1.Gs1Accuracy.openHistory(activity, 24 * 3_600_000L)
+                            .map { (t, mmol) -> Reading("gs1open$t", t, mmol * 18.0182, "") }
+                    }
+                else emptyList()
                 if (GlucoLuma.isConfigured(activity))
                     cloudLast = withContext(Dispatchers.IO) { SensorData.cloudLatest(activity) }
                 delay(60_000)
@@ -313,6 +321,26 @@ internal class HomeUi(private val activity: tk.glucodata.MainActivity) {
                     })
                 }
 
+                // GS1: our open formula next to the official value, small and marked as an experiment.
+                val gs1Open = tk.glucodata.glucoluma.gs1.Gs1Accuracy.latestOpen
+                if (last != null && !stale && gs1Open != null && now - gs1Open.second < 2 * 60_000L &&
+                    tk.glucodata.glucoluma.gs1.Gs1Accuracy.isOn(activity)) {
+                    val openMg = gs1Open.third * 18.0182
+                    Spacer(Modifier.height(12.dp))
+                    Row(
+                        Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+                            .background(c.violet.copy(alpha = 0.10f))
+                            .border(1.dp, c.violet.copy(alpha = 0.5f), androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+                            .clickable { activity.startActivity(Intent(activity, GlucoLumaGs1Activity::class.java)) }
+                            .padding(horizontal = 14.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("🧪 " + t("g1_ours") + " ", fontSize = 14.sp, color = c.violet)
+                        Text(unit.format(openMg), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = c.text)
+                        Text(" · " + unit.formatDelta(openMg - last.mgdl) + "  ›", fontSize = 13.sp, color = c.secondary)
+                    }
+                }
+
                 Spacer(Modifier.height(14.dp))
                 LumaCard {
                     Segments(listOf(1, 3, 6, 12, 24).map { it.toString() to "$it ${t("h")}" }, hours.toString()) { hours = it.toInt() }
@@ -327,7 +355,11 @@ internal class HomeUi(private val activity: tk.glucodata.MainActivity) {
                             })
                         },
                         emptyText = t("chartEmpty"),
+                        overlay = openLine,
                     )
+                    if (openLine.isNotEmpty()) {
+                        Text("- - " + t("g1_oursLegend"), fontSize = 11.sp, color = c.violet, modifier = Modifier.padding(top = 6.dp))
+                    }
                     val win = readings.filter { now - it.time <= hours * 3_600_000L }.map { it.mgdl }
                     Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Mini(t("cMin"), win.minOrNull()?.let { unit.format(it) } ?: "—", Modifier.weight(1f), c.low)

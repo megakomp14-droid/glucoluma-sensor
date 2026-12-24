@@ -519,6 +519,8 @@ internal object Texts {
         "pw_strong" to arrayOf("Надёжный пароль", "Надійний пароль", "Strong password", "मज़बूत पासवर्ड"),
         "si_scan2" to arrayOf("Не читает? Попробовать другой сканер", "Не читає? Спробувати інший сканер", "Not reading? Try the other scanner", "नहीं पढ़ रहा? दूसरा स्कैनर आज़माएँ"),
         "g1_frames" to arrayOf("Данные от датчика по Bluetooth (с запуска программы)", "Дані від датчика через Bluetooth (з запуску програми)", "Data from the sensor over Bluetooth (since app start)", "सेंसर से Bluetooth डेटा"),
+        "g1_ours" to arrayOf("Наша формула", "Наша формула", "Our formula", "हमारा फ़ॉर्मूला"),
+        "g1_oursLegend" to arrayOf("Наша формула (эксперимент)", "Наша формула (експеримент)", "Our formula (experiment)", "हमारा फ़ॉर्मूला (प्रयोग)"),
         "g1_plain" to arrayOf("открытых", "відкритих", "plain", "खुले"),
         "g1_enc" to arrayOf("зашифрованных", "зашифрованих", "encrypted", "एन्क्रिप्टेड"),
         "g1_none" to arrayOf("От датчика ничего не приходит: связь держит другое приложение (Juggluco), нет разрешения Bluetooth или датчик далеко.", "Від датчика нічого не надходить: зв'язок тримає інший застосунок (Juggluco), немає дозволу Bluetooth або датчик далеко.", "Nothing arrives from the sensor: another app (Juggluco) holds it, Bluetooth permission is missing or the sensor is far away.", "सेंसर से कुछ नहीं आ रहा।"),

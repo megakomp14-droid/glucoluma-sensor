@@ -67,6 +67,8 @@ fun GlucoseChart(
     forecast: Double? = null,
     zoneLabel: (Zone) -> String = { "" },
     emptyText: String = "",
+    /** Optional second line (GS1 open formula, experimental): thin dashed violet, never coloured by zone. */
+    overlay: List<Reading> = emptyList(),
 ) {
     val c = LocalLuma.current
     val measurer = rememberTextMeasurer()
@@ -77,6 +79,7 @@ fun GlucoseChart(
     val end = now + if (forecast != null) 20 * 60_000L else 0L
     val start = now - hours * 3_600_000L
     val visible = readings.filter { it.time in start..now }
+    val overlayVisible = overlay.filter { it.time in start..now }
     val timeFmt = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
 
     // Draw-in animation whenever the period changes.
@@ -187,6 +190,22 @@ fun GlucoseChart(
                             val col = c.zone(thresholds.zone((a.mgdl + b.mgdl) / 2))
                             drawLine(col, Offset(x(a.time), y(a.mgdl)), Offset(x(b.time), y(b.mgdl)), stroke, cap = StrokeCap.Round)
                         }
+                    }
+
+                    // Experimental second line (GS1 open formula): thin, dashed, broken at gaps.
+                    if (overlayVisible.size > 1) {
+                        val od = PathEffect.dashPathEffect(floatArrayOf(10f, 8f))
+                        var p: Path? = null
+                        var prev: Reading? = null
+                        overlayVisible.forEach { o ->
+                            val ov = o.mgdl.coerceIn(minV, maxV)
+                            if (prev == null || o.time - prev!!.time > 15 * 60_000L) {
+                                p?.let { drawPath(it, c.violet.copy(alpha = 0.9f), style = Stroke(2f.dp.toPx(), pathEffect = od, cap = StrokeCap.Round)) }
+                                p = Path().apply { moveTo(x(o.time), y(ov)) }
+                            } else p!!.lineTo(x(o.time), y(ov))
+                            prev = o
+                        }
+                        p?.let { drawPath(it, c.violet.copy(alpha = 0.9f), style = Stroke(2f.dp.toPx(), pathEffect = od, cap = StrokeCap.Round)) }
                     }
 
                     // Lowest and highest of the period.
