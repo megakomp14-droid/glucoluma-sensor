@@ -65,6 +65,14 @@ object Reporter {
         flush()
     }
 
+    /** A diagnostic report that is always sent (no hourly limit), with a longer text in the stack field. */
+    @JvmStatic
+    fun send(kind: String, message: String, details: String) {
+        if (!::app.isInitialized) return
+        enqueue(body(kind, message, details.take(8000)).put("at", System.currentTimeMillis() / 1000))
+        flush()
+    }
+
     // Events wait in a small file until the cloud has them: none are lost to a missing
     // connection or to two events in the same second (all waiting ones go in one request).
     private val lock = Any()
@@ -90,7 +98,10 @@ object Reporter {
                 repeat(5) {
                     val batch = synchronized(lock) {
                         val f = queueFile()
+                        // At most 50 events and about 300 kB in one request (the cloud takes up to 400 kB).
+                        var size = 0
                         if (!f.exists()) emptyList() else f.readLines().filter { it.isNotBlank() }.take(50)
+                            .takeWhile { size += it.length + 1; size <= 300_000 }.ifEmpty { f.readLines().filter { it.isNotBlank() }.take(1) }
                     }
                     if (batch.isEmpty()) return@Thread
                     val body = "{\"batch\":[" + batch.joinToString(",") + "]}"

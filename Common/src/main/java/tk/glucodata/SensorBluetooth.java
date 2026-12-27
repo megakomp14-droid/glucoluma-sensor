@@ -195,6 +195,7 @@ private boolean checkdevice(BluetoothDevice device,byte[] advertised) {
                 }
 
             boolean ret = true;
+            tk.glucodata.glucoluma.ConnLog.add("scan", "found "+cb.SerialNumber+(newdev?" new":" already connected"));
             cb.setDevice(device);
             for (SuperGattCallback one : gattcallbacks) {
                 if (one.mActiveBluetoothDevice == null) {
@@ -260,6 +261,7 @@ class Scanner21 implements Scanner  {
              }
     @Override
     public void onScanFailed(int errorCode) {
+          tk.glucodata.glucoluma.ConnLog.add("scan", "failed "+errorCode);
           if(doLog) {
                    final String[] scanerror={"SCAN_0",
                            "SCAN_FAILED_ALREADY_STARTED",
@@ -332,8 +334,10 @@ private int scanTries=0;
                   }
             try {
                  this.mBluetoothLeScanner.startScan(mScanFilters, mScanSettings, mScanCallback);
+                 tk.glucodata.glucoluma.ConnLog.add("scan", "start filters="+(mScanFilters==null?"none":mScanFilters.size()));
                  } 
              catch (Throwable e) {
+                tk.glucodata.glucoluma.ConnLog.add("scan", "start failed "+e);
                 Log.stack(LOG_ID, e);
                 if (Build.VERSION.SDK_INT > 30 && !Applic.mayscan()) Applic.Toaster(R.string.turn_on_nearby_devices_permission);
                 return false;
@@ -982,6 +986,7 @@ static void start(boolean usebluetooth) {
             SuperGattCallback.glucosealarms.setLossAlarm();
             }
     if(doLog) {Log.v(LOG_ID,"SensorBluetooth.start("+usebluetooth+")");};
+    tk.glucodata.glucoluma.ConnLog.add("bt", "start sensors="+(sensors==null?0:sensors.length)+" new="+(SensorBluetooth.blueone==null));
     if(usebluetooth) {
         if(SensorBluetooth.blueone==null) {
             blueone=new tk.glucodata.SensorBluetooth();

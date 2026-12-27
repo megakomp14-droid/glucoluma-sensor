@@ -93,6 +93,7 @@ static int siNR=0;
 			return;
 			}
 		long tim = System.currentTimeMillis();
+        tk.glucodata.glucoluma.ConnLog.add("si", SerialNumber+" state="+newState+" status="+status+" auto="+autoconnect);
         if (doLog) {
             final String[] state = {"DISCONNECTED", "CONNECTING", "CONNECTED", "DISCONNECTING"};
             {if(doLog) {Log.i(LOG_ID, SerialNumber + " onConnectionStateChange, status:" + status + ", state: " + (newState < state.length ? state[newState] : newState));};};
@@ -206,6 +207,7 @@ static int siNR=0;
 	public void onServicesDiscovered(BluetoothGatt bluetoothGatt, int status) {
 		{if(doLog) {Log.i(LOG_ID, "BLE onServicesDiscovered invoked, status: " + status);};};
 		if(status != GATT_SUCCESS||!discover(bluetoothGatt)) {
+			tk.glucodata.glucoluma.ConnLog.add("si", SerialNumber+" services failed status="+status);
 			disconnect();
 			}
 
@@ -221,6 +223,7 @@ private void		askvalues(BluetoothGatt bluetoothGatt) {
           handshake=mess;
           wrotepass[1] = tim;
          Log.e(LOG_ID,mess);
+          tk.glucodata.glucoluma.ConnLog.add("si", SerialNumber+" "+mess);
           disconnect();
          return;
           } 
@@ -238,6 +241,7 @@ private void		askvalues(BluetoothGatt bluetoothGatt) {
 @SuppressLint("MissingPermission")
 private boolean write2(byte[] bytes) {
    if(service2==null) {
+      tk.glucodata.glucoluma.ConnLog.add("si", SerialNumber+" write: no characteristic");
       disconnect();
       return false;
       }
@@ -291,6 +295,7 @@ private void tryer(Supplier<Boolean> worked) {
                      } }, 20, TimeUnit.MILLISECONDS);
             }
 private boolean novalue=false;
+private int lastCode=-1;
 
 @SuppressLint("MissingPermission")
 private void  sendtime() {
@@ -303,6 +308,14 @@ private void   processchanged(byte[] value) {
    long timmsec=System.currentTimeMillis();
   tk.glucodata.glucoluma.gs1.Gs1Accuracy.onFrame(SerialNumber, value, timmsec);
   long res=Natives.SIprocessData(dataptr, value,timmsec);
+  // Connection diary: every answer code other than a value (1..10), and the first value after them.
+  {
+     final int code=(res>=1L&&res<=10L)?(int)res:0;
+     if(code!=9&&code!=lastCode) {
+        tk.glucodata.glucoluma.ConnLog.add("si", SerialNumber+(code==0?" value again":" code="+code)+" len="+(value==null?0:value.length));
+        lastCode=code;
+        }
+  }
   if(res==10L) {
        tryer(()->writeReset());
        Natives.setResetSibionics2(dataptr,false);
@@ -310,6 +323,7 @@ private void   processchanged(byte[] value) {
        Applic.app.getHandler().postDelayed( ()->   {
                if(novalue) {
                   Log.e(LOG_ID,"1: postDelayed disconnect");
+                  tk.glucodata.glucoluma.ConnLog.add("si", SerialNumber+" no value: disconnect 1");
                   disconnect();
                   novalue=false;
                   }},3*60*1000L);
@@ -321,6 +335,7 @@ private void   processchanged(byte[] value) {
           Applic.app.getHandler().postDelayed( ()->   {
                if(novalue) {
                   Log.e(LOG_ID,"2: postDelayed disconnect");
+                  tk.glucodata.glucoluma.ConnLog.add("si", SerialNumber+" no value: disconnect 2");
                   disconnect();
                   novalue=false;
                   }},30*1000L);
@@ -333,6 +348,7 @@ private void   processchanged(byte[] value) {
           Applic.app.getHandler().postDelayed( ()->   {
                if(novalue) {
                   Log.e(LOG_ID,"3: postDelayed disconnect");
+                  tk.glucodata.glucoluma.ConnLog.add("si", SerialNumber+" no value: disconnect 3");
                   disconnect();
                   novalue=false;
                   }},5*60*1000L);
@@ -345,6 +361,7 @@ private void   processchanged(byte[] value) {
   novalue=false;
   if(res==3L) {
          Log.e(LOG_ID,"3: disconnect");
+         tk.glucodata.glucoluma.ConnLog.add("si", SerialNumber+" code 3: disconnect");
          disconnect();
          return;
         } 

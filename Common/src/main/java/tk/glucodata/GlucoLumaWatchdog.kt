@@ -45,6 +45,8 @@ object GlucoLumaWatchdog {
 
     /** When this process started (after an update, a reboot or Android stopping it). */
     @Volatile private var startedAt = 0L
+    @Volatile private var gapSince = 0L
+    @Volatile private var diaryAt = 0L
     @Volatile private var startupRebuilds = 0
 
     @JvmStatic
@@ -89,6 +91,7 @@ object GlucoLumaWatchdog {
     @JvmStatic
     fun onAlarm(action: String?) {
         if (action != STARTUP_ACTION && action != "ua.megakomp.glucoluma.sensor.KEEP") return
+        if (action == STARTUP_ACTION) tk.glucodata.glucoluma.ConnLog.add("wd", "startup alarm started=$started")
         val pm = Applic.app.getSystemService(android.os.PowerManager::class.java)
         val wl = runCatching { pm.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "GlucoLuma:watchdog").apply { acquire(40_000L) } }.getOrNull()
         Applic.scheduler.execute {
@@ -111,6 +114,7 @@ object GlucoLumaWatchdog {
         startupRebuilds++
         if (level < 2) level = 2
         runCatching { if (Natives.getusebluetooth()) SensorBluetooth.start(true) }
+        tk.glucodata.glucoluma.ConnLog.add("wd", "startup rebuild try=$startupRebuilds")
         tk.glucodata.glucoluma.Reporter.event("watchdog_startup", "try=$startupRebuilds sinceStartS=${(now - startedAt) / 1000}")
         return true
     }
@@ -157,11 +161,18 @@ object GlucoLumaWatchdog {
         if (age < 2 * 60_000L) {
             if (level > 0) {
                 tk.glucodata.glucoluma.Reporter.event("healed", "level=$level")
+                // Test build: the connection diary of the gap goes to the cloud.
+                runCatching { tk.glucodata.glucoluma.ConnLog.sendGap((System.currentTimeMillis() - gapSince) / 60_000L, level) }
                 // Learn which step brings this phone back, to start with it next time.
                 runCatching { prefs().edit().putInt("wd_heal_$level", prefs().getInt("wd_heal_$level", 0) + 1).apply() }
                 cancel()
             }
             level = 0; return
+        }
+        if (level == 0) gapSince = last
+        if (age >= 2 * 60_000L && System.currentTimeMillis() - diaryAt >= 60_000L) {
+            diaryAt = System.currentTimeMillis()
+            tk.glucodata.glucoluma.ConnLog.add("wd", "no value ${age / 1000}s level=$level " + tk.glucodata.glucoluma.ConnLog.power())
         }
         if (startupHeal(age)) return
         val min = age / 60_000L
@@ -171,6 +182,7 @@ object GlucoLumaWatchdog {
             lastRebuildAt = System.currentTimeMillis()
             runCatching { if (Natives.getusebluetooth()) SensorBluetooth.start(true) }
             tk.glucodata.glucoluma.Reporter.event("watchdog_restart", "minutes=$min again")
+            tk.glucodata.glucoluma.ConnLog.add("wd", "restart " + "minutes=$min again")
         }
         // Told the user and still lost: a reminder at most every 30 minutes.
         if (level >= 4 && System.currentTimeMillis() - lostNotedAt >= 30 * 60_000L) {
@@ -181,22 +193,26 @@ object GlucoLumaWatchdog {
                 // Three rebuilds did not help: only now the person is told.
                 level = 4; lostNotedAt = System.currentTimeMillis(); notify(text("lost").replace("{n}", min.toString()))
                 tk.glucodata.glucoluma.Reporter.event("watchdog_user", "minutes=$min")
+                tk.glucodata.glucoluma.ConnLog.add("wd", "user " + "minutes=$min")
             }
             age >= 7 * 60_000L && level < 3 -> {
                 level = 3; lastRebuildAt = System.currentTimeMillis()
                 runCatching { if (Natives.getusebluetooth()) SensorBluetooth.start(true) }
                 tk.glucodata.glucoluma.Reporter.event("watchdog_restart", "minutes=$min")
+                tk.glucodata.glucoluma.ConnLog.add("wd", "restart " + "minutes=$min")
             }
             age >= 3 * 60_000L && level < 2 || age >= 2 * 60_000L && level < 1 && skipReconnect() -> {
                 // A full rebuild of the Bluetooth side: what brought this sensor back every time so far.
                 level = 2
                 runCatching { if (Natives.getusebluetooth()) SensorBluetooth.start(true) }
                 tk.glucodata.glucoluma.Reporter.event("watchdog_rescan", "minutes=$min")
+                tk.glucodata.glucoluma.ConnLog.add("wd", "rescan " + "minutes=$min")
             }
             age >= 2 * 60_000L && level < 1 -> {
                 level = 1
                 runCatching { SensorBluetooth.reconnectall() }
                 tk.glucodata.glucoluma.Reporter.event("watchdog_reconnect", "minutes=$min")
+                tk.glucodata.glucoluma.ConnLog.add("wd", "reconnect " + "minutes=$min")
             }
         }
     }

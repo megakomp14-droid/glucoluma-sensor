@@ -789,6 +789,8 @@ public static    int stopprogram=0;
             tk.glucodata.glucoluma.GlucoLumaLink.updateLauncher(Applic.app);
             tk.glucodata.GlucoLumaWatchdog.start();
             tk.glucodata.glucoluma.Reporter.install(Applic.app, "GlucoLuma Sensor");
+            // Connection diary: why Android ended this app last time, battery and power-saving state.
+            try { tk.glucodata.glucoluma.ConnLog.onProcessStart(Applic.app); } catch (Throwable e) { Log.stack("ConnLog", e); }
             }, 5000L);
 
     supportsRtl = (getContext().getApplicationInfo().flags & ApplicationInfo.FLAG_SUPPORTS_RTL) != 0;

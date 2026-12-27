@@ -116,6 +116,7 @@ protected    SuperGattCallback(String SerialNumber,long dataptr,int gen) {
 public void disconnect() {
     final var thegatt= mBluetoothGatt;
     if(thegatt!=null) {
+        tk.glucodata.glucoluma.ConnLog.add("gatt", SerialNumber+" disconnect");
         {if(doLog) {Log.i(LOG_ID,"Disconnect");};};
         thegatt.disconnect();
         }
@@ -133,6 +134,7 @@ public boolean reconnect(long now,long delay) {
         final long generation;
         try {
             if(doLog) {Log.i(LOG_ID,"reconnect "+SerialNumber);};
+            tk.glucodata.glucoluma.ConnLog.add("gatt", SerialNumber+" reconnect");
             constatstatusstr = "Loss of signal";
             constatchange[1] = now;
             synchronized(gattLock) {
@@ -169,6 +171,7 @@ private void reconnectWithoutDisconnectCallback(BluetoothGatt oldGatt,long gener
         mBluetoothGatt=null;
         }
     if(doLog) {Log.i(LOG_ID,SerialNumber+" no DISCONNECTED callback; force reconnect");};
+    tk.glucodata.glucoluma.ConnLog.add("gatt", SerialNumber+" no DISCONNECTED callback, force reconnect");
     try {
         oldGatt.close();
         }
@@ -696,6 +699,7 @@ public void searchforDeviceAddress() {
     if (!canConnectSensor()) return true;
     if(doLog) {Log.i(LOG_ID,"connectDevice("+delayMillis+") "+ SerialNumber);};
     Runnable connect=getConnectDevice();
+    tk.glucodata.glucoluma.ConnLog.add("gatt", SerialNumber+" connect delay="+delayMillis+(connect==null?" (no address)":""));
     if(connect==null) 
         return false;
     Applic.scheduler.schedule(connect, delayMillis, TimeUnit.MILLISECONDS);
