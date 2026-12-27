@@ -296,6 +296,7 @@ private void tryer(Supplier<Boolean> worked) {
             }
 private boolean novalue=false;
 private int lastCode=-1;
+private int historyAsks=0;
 
 @SuppressLint("MissingPermission")
 private void  sendtime() {
@@ -368,8 +369,18 @@ private void   processchanged(byte[] value) {
    if(res==1L) {
          sensorstartmsec=Natives.getSensorStartmsec(dataptr);
          Applic.app.redraw();
+         // GlucoLuma: a full batch of 10 history minutes (4+10*14+1 bytes) means more are waiting in the
+         // sensor (after Android stopped the app, minutes pile up). Ask for the next batch at once instead
+         // of waiting for the next reconnect, so a backlog of 15 minutes takes seconds, not 15 minutes.
+         if(value!=null&&value.length>=145&&value[3]>=10&&historyAsks<300) {
+            historyAsks++;
+            final var blue=mBluetoothGatt;
+            if(blue!=null)
+               Applic.app.getHandler().postDelayed(()-> { if(mBluetoothGatt==blue) askvalues(blue); },250L);
+            }
          return;
          }
+   historyAsks=0;
     if(res==4L) {
           Applic.app.getHandler().postDelayed( ()->   { authenticate(); },1000L);
          return;
