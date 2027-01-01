@@ -143,12 +143,12 @@ object ConnLog {
         Reporter.send("conn_log", "gap ${minutes}min healed level=$level", tail())
     }
 
-    /** No values at all (for example a new sensor that won't start): the diary goes to the cloud at most every 20 min. */
+    /** No values at all (for example a new sensor that won't start): the diary goes to the cloud at most every 10 min. */
     @JvmStatic
     fun sendNoData(why: String) {
         val p = Applic.app.getSharedPreferences("glucoluma_connlog", Context.MODE_PRIVATE)
         val now = System.currentTimeMillis()
-        if (now - p.getLong("noDataSent", 0L) < 20 * 60_000L) return
+        if (now - p.getLong("noDataSent", 0L) < 10 * 60_000L) return
         p.edit().putLong("noDataSent", now).apply()
         add("nodata", why + " " + power())
         Reporter.send("conn_log", "no data: $why", tail())

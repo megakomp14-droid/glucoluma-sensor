@@ -156,7 +156,7 @@ object GlucoLumaWatchdog {
             return
         } else if (btNoted) { btNoted = false; cancel() }
 
-        val last = tk.glucodata.glucoluma.SensorData.latest()?.time ?: return
+        val last = tk.glucodata.glucoluma.SensorData.latest()?.time ?: run { runCatching { tk.glucodata.glucoluma.ConnLog.sendNoData("sensor has no value yet") }; return }
         val age = System.currentTimeMillis() - last
         if (age < 2 * 60_000L) {
             if (level > 0) {
@@ -173,6 +173,7 @@ object GlucoLumaWatchdog {
         if (age >= 2 * 60_000L && System.currentTimeMillis() - diaryAt >= 60_000L) {
             diaryAt = System.currentTimeMillis()
             tk.glucodata.glucoluma.ConnLog.add("wd", "no value ${age / 1000}s level=$level " + tk.glucodata.glucoluma.ConnLog.power())
+            if (age >= 5 * 60_000L) runCatching { tk.glucodata.glucoluma.ConnLog.sendNoData("no value ${age / 60_000L}min") }
         }
         if (startupHeal(age)) return
         val min = age / 60_000L
