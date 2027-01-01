@@ -64,7 +64,7 @@ object Gs1Report {
         runCatching { sendFingers(c) }.onFailure { Log.stack(TAG, it) }
         val p = prefs(c)
         val f = Gs1Accuracy.file(c)
-        if (!f.exists()) { tk.glucodata.glucoluma.Reporter.event("gs1_nofile", "on=" + Gs1Accuracy.isOn(c)); return }
+        if (!f.exists()) { tk.glucodata.glucoluma.Reporter.event("gs1_nofile", "on=" + Gs1Accuracy.isOn(c)); tk.glucodata.glucoluma.ConnLog.sendNoData("gs1 no file"); return }
         var offset = p.getLong("gs1ReportOffset", 0L)
         if (offset > f.length()) offset = 0L   // file was cleared
         if (f.length() - offset < 10) { p.edit().putLong("gs1ReportNext", System.currentTimeMillis() + EVERY_MS).apply(); return }
