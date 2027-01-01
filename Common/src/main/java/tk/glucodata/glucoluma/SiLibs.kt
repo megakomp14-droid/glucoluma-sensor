@@ -23,7 +23,7 @@ object SiLibs {
 
     /** After a reinstall the copied libraries are gone; copy them again in the background. */
     @JvmStatic fun autoImport(c: Context) {
-        if (tk.glucodata.BuildConfig.Google == 1) return
+        if (tk.glucodata.BuildConfig.PLAY_STORE) return
         Thread { runCatching { if (installed(c).isEmpty() && availableSources(c).isNotEmpty()) import(c) } }.start()
     }
 
@@ -48,7 +48,7 @@ object SiLibs {
      */
     @JvmStatic fun heal(c: Context, broken: List<String>, notify: (String, android.content.Intent?) -> Unit): String {
         // The Google Play edition uses no SIBIONICS vendor libraries at all.
-        if (tk.glucodata.BuildConfig.Google == 1) return "play edition: no vendor libraries"
+        if (tk.glucodata.BuildConfig.PLAY_STORE) return "play edition: no vendor libraries"
         if (installed(c).isEmpty()) {
             if (availableSources(c).isNotEmpty()) {
                 val n = runCatching { import(c) }.getOrDefault(0)

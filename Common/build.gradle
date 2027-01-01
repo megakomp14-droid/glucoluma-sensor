@@ -136,6 +136,8 @@ android {
 
     defaultConfig {
         buildConfigField 'boolean', 'LIBRE2_INDEPENDENT', independentLibre2Eu.toString()
+        // GlucoLuma: true only for the Google Play bundle (-PplayStore=true): no SIBIONICS vendor libraries at all.
+        buildConfigField 'boolean', 'PLAY_STORE', (project.findProperty('playStore') == 'true').toString()
         buildConfigField 'boolean', 'independentLibre2Eu', independentLibre2Eu.toString()
         minSdk = MINSDK
         targetSdk = TARGETSDK

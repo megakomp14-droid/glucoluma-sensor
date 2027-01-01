@@ -51,7 +51,7 @@ jobs:
           if [ -f "$RUNNER_TEMP/glucoluma-sensor-release.jks" ]; then
             SIGN="-Pthekeyfile=$RUNNER_TEMP/glucoluma-sensor-release.jks -Pthepassword=$KS_PASS -Pthekeypassword=$KS_PASS -Pthekeyalias=glucolumasensor"
           fi
-          ./gradlew --no-daemon --stacktrace bundleMobileLibre3SiDexGoogleRelease -Pabi=all -PlibreIndependent=true $SIGN
+          ./gradlew --no-daemon --stacktrace bundleMobileLibre3SiDexGoogleRelease -Pabi=all -PlibreIndependent=true -PplayStore=true $SIGN
           AAB=$(find Common/build/outputs/bundle -name "*.aab" | head -1)
           echo "AAB: $AAB"
           cp "$AAB" "GlucoLuma-Sensor-Play-${GITHUB_RUN_NUMBER}.aab"
