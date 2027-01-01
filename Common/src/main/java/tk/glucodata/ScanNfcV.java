@@ -196,6 +196,7 @@ static private int[] libre3scan(GlucoseCurve curve,MainActivity main, Vibrator v
                     {if(doLog) {Log.i(LOG_ID,"scanned "+name);};};
                     if(SensorBluetooth.resetDeviceOrFree(streamptr, name))
                         askpermission = true;
+                    tk.glucodata.glucoluma.Claim.claimNow(name);
                     ret = 0xFC;
                     value=1;
                     askcalendar=true;
