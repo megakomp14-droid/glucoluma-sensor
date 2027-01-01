@@ -161,6 +161,12 @@ object GlucoLumaWatchdog {
         val last = tk.glucodata.glucoluma.SensorData.latest()?.time ?: run { newSensorHeal(); return }
         newSince = 0L
         val age = System.currentTimeMillis() - last
+        // A sensor taken over from another phone first hands over its old history (values days old):
+        // that is catching up, not a lost connection — no rebuilds and no notice, let it load.
+        if (age > 6 * 60 * 60_000L) {
+            if (System.currentTimeMillis() - diaryAt >= 60_000L) { diaryAt = System.currentTimeMillis(); tk.glucodata.glucoluma.ConnLog.add("wd", "catching up history, newest ${age / 60_000L}min old") }
+            level = 0; return
+        }
         if (age < 2 * 60_000L) {
             if (level > 0) {
                 tk.glucodata.glucoluma.Reporter.event("healed", "level=$level")
