@@ -372,11 +372,11 @@ private void   processchanged(byte[] value) {
          // GlucoLuma: a full batch of 10 history minutes (4+10*14+1 bytes) means more are waiting in the
          // sensor (after Android stopped the app, minutes pile up). Ask for the next batch at once instead
          // of waiting for the next reconnect, so a backlog of 15 minutes takes seconds, not 15 minutes.
-         if(value!=null&&value.length>=145&&value[3]>=10&&historyAsks<300) {
+         if(value!=null&&value.length>=145&&value[3]>=10&&historyAsks<20000) {
             historyAsks++;
             final var blue=mBluetoothGatt;
             if(blue!=null)
-               Applic.app.getHandler().postDelayed(()-> { if(mBluetoothGatt==blue) askvalues(blue); },250L);
+               Applic.app.getHandler().postDelayed(()-> { if(mBluetoothGatt==blue) askvalues(blue); },historyAsks<5?250L:60L);
             }
          return;
          }
