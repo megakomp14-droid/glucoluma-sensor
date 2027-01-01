@@ -249,7 +249,7 @@ object GlucoLumaWatchdog {
      */
     private fun newSensorHeal() {
         val now = System.currentTimeMillis()
-        if (newSince == 0L) { newSince = now; newTries = 0 }
+        if (newSince == 0L) { newSince = now; newTries = 0; newHealAt = now - 60_000L } // first step after 1 min: don't break a connection that is just starting
         if (now - newHealAt < 2 * 60_000L) return
         newHealAt = now
         newTries++
