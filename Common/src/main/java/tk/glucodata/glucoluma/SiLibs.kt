@@ -28,6 +28,66 @@ object SiLibs {
 
     fun dir(c: Context) = File(c.filesDir, "silibs")
 
+    // ---- Without the person doing anything: libraries missing on a new phone ----
+    private fun sp(c: Context) = c.getSharedPreferences("glucoluma_silibs", Context.MODE_PRIVATE)
+
+    /** The last SIBIONICS code scanned here, so the sensor can be set up again by itself. */
+    @JvmStatic fun rememberCode(c: Context, code: String?) { if (!code.isNullOrEmpty()) sp(c).edit().putString("code", code).remove("subtype").apply() }
+    @JvmStatic fun rememberSubtype(c: Context, subtype: Int) { sp(c).edit().putInt("subtype", subtype).apply() }
+
+    private var readdDone = false
+    private var missingNotedAt = 0L
+
+    /**
+     * Called by the watchdog while a sensor gives no value. Returns a short word for the diary.
+     * - libraries missing and Juggluco / SIBIONICS app on the phone: copy them, restart the module;
+     * - missing and no such app: one notice (every 30 min) with a button to install Juggluco;
+     * - present but a sensor has no data (it was scanned before the libraries came): set it up
+     *   again from the remembered code.
+     */
+    @JvmStatic fun heal(c: Context, broken: List<String>, notify: (String, android.content.Intent?) -> Unit): String {
+        if (installed(c).isEmpty()) {
+            if (availableSources(c).isNotEmpty()) {
+                val n = runCatching { import(c) }.getOrDefault(0)
+                if (n > 0) { ConnLog.add("silibs", "copied $n, restarting"); Reporter.event("silibs_copied", "n=$n"); restartSoon(c) }
+                return "libs copied=$n"
+            }
+            val now = System.currentTimeMillis()
+            if (now - missingNotedAt >= 30 * 60_000L) {
+                missingNotedAt = now
+                Reporter.event("silibs_missing")
+                val ru = java.util.Locale.getDefault().language in setOf("ru", "uk", "be", "kk")
+                val i = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("market://details?id=tk.glucodata"))
+                notify(if (ru) "Для датчика SIBIONICS на этом телефоне нужна бесплатная программа Juggluco. Нажмите, чтобы установить — открывать её не нужно, дальше всё подключится само."
+                       else "A SIBIONICS sensor needs the free Juggluco app on this phone. Tap to install it — no need to open it, the rest connects by itself.", i)
+            }
+            return "libs missing"
+        }
+        if (broken.isEmpty() || readdDone) return "libs ok"
+        readdDone = true
+        val p = sp(c)
+        val code = p.getString("code", null) ?: return "libs ok, no code to re-add"
+        val r = runCatching { tk.glucodata.GlucoLumaEngine.addCode(code) }.getOrNull()
+        var out = "re-add " + (r?.getOrNull(0) ?: "?")
+        if (r != null && r[0] == "subtype" && p.contains("subtype"))
+            out += " subtype=" + runCatching { tk.glucodata.GlucoLumaEngine.setSiSubtype(r[1], p.getInt("subtype", 0)) }.getOrDefault("?")
+        ConnLog.add("silibs", out)
+        Reporter.event("sensor_readd", out)
+        return out
+    }
+
+    /** The engine loads the libraries once per process: start the module again in a few seconds. */
+    private fun restartSoon(c: Context) {
+        runCatching {
+            val am = c.getSystemService(android.app.AlarmManager::class.java)
+            val pi = android.app.PendingIntent.getBroadcast(c, 77125,
+                android.content.Intent(c, tk.glucodata.NumAlarm::class.java).setAction("ua.megakomp.glucoluma.sensor.KEEP"),
+                android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE)
+            am.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + 5_000L, pi)
+        }
+        Thread { Thread.sleep(1500); android.os.Process.killProcess(android.os.Process.myPid()) }.start()
+    }
+
     fun installed(c: Context): List<String> =
         dir(c).listFiles()?.map { it.name }?.filter { wanted.matches(it) }?.sorted() ?: emptyList()
 

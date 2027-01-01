@@ -41,6 +41,7 @@ public final class GlucoLumaEngine {
             if (code.endsWith("MirrorJuggluco")) return new String[]{"mirror", "", ""};
             int[] idx = {-1};
             String name = Natives.addSIscangetName(code, idx);
+            if (name != null && name.length() > 0) tk.glucodata.glucoluma.SiLibs.rememberCode(Applic.app, code);
             if (name != null && name.length() > 0) {
                 long p = Natives.str2sensorptr(name);
                 int type = Natives.getSensorptrLibreVersion(p);
@@ -77,6 +78,7 @@ public final class GlucoLumaEngine {
             long p = Natives.str2sensorptr(name);
             if (p == 0L) return "unknown";
             Natives.setSensorptrSiSubtype(p, subtype);
+            tk.glucodata.glucoluma.SiLibs.rememberSubtype(Applic.app, subtype);
             if (subtype == 3) return "transmitter";
             deviceAdded();
             tk.glucodata.glucoluma.Claim.claimNow(name);

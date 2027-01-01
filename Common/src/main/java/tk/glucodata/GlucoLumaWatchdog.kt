@@ -259,6 +259,10 @@ object GlucoLumaWatchdog {
                 notify(if (ru) "Датчик ${broken.first()} не записался на этом телефоне. Отсканируйте код датчика ещё раз." else "Sensor ${broken.first()} was not set up on this phone. Scan the sensor code again.")
             }
         }
+        runCatching {
+            val w = tk.glucodata.glucoluma.SiLibs.heal(Applic.app, broken) { m, i -> notify(m, intent = i) }
+            tk.glucodata.glucoluma.ConnLog.add("wd", "silibs: $w")
+        }
         if (st.contains("perm-missing")) {
             if (now - permNotedAt >= 30 * 60_000L) {
                 permNotedAt = now
@@ -281,7 +285,7 @@ object GlucoLumaWatchdog {
         }
     }
 
-    private fun notify(msg: String, enableBt: Boolean = false, settings: Boolean = false) {
+    private fun notify(msg: String, enableBt: Boolean = false, settings: Boolean = false, intent: Intent? = null) {
         if (!noticeOn()) return
         val c = Applic.app
         val nm = c.getSystemService(NotificationManager::class.java)
@@ -289,6 +293,7 @@ object GlucoLumaWatchdog {
         val open = c.packageManager.getLaunchIntentForPackage("com.luma.nightscout")
             ?: Intent(c, MainActivity::class.java)
         val target = if (enableBt) Intent(android.bluetooth.BluetoothAdapter.ACTION_REQUEST_ENABLE)
+            else if (intent != null) intent
             else if (settings) Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", c.packageName, null))
             else open
         val pi = PendingIntent.getActivity(c, NOTE_ID, target.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
