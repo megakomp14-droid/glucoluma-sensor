@@ -218,8 +218,10 @@ static void connectSensor(final String scantag,MainActivity act,int request,long
                            if(type== 0x15) {
                                GetGS3ID.gs3Number(name,act);
                                }
-                            else
+                            else {
                                 deviceAdded(act);
+                                tk.glucodata.glucoluma.Claim.claimNow(name);
+                                }
                             }
                        return;
                        }

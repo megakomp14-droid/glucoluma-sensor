@@ -142,6 +142,8 @@ object GlucoLumaWatchdog {
         keepAlive()
         // GS1 double-check data also goes out from here (and says if there is none).
         runCatching { tk.glucodata.glucoluma.gs1.Gs1Report.maybeSend(c) }
+        // One sensor, one phone: let a sensor go here when it was scanned on another phone.
+        runCatching { tk.glucodata.glucoluma.Claim.check() }
         if (!tk.glucodata.glucoluma.SensorData.hasSensor()) { level = 0; return }
         // Bluetooth switched off: nothing can be fixed silently — say so at once.
         val bt = c.getSystemService(BluetoothManager::class.java)?.adapter
@@ -219,6 +221,14 @@ object GlucoLumaWatchdog {
         }
     }
 
+    /** The sensor was scanned on another phone and let go here: say so once. */
+    @JvmStatic fun released(serial: String, model: String) {
+        level = 0; newSince = 0L
+        val ru = Locale.getDefault().language in setOf("ru", "uk", "be", "kk")
+        val where = if (model.isNotEmpty()) " ($model)" else ""
+        notify(if (ru) "Датчик $serial перенесён на другой телефон$where. Этот телефон его отпустил." else "Sensor $serial was moved to another phone$where. This phone let it go.")
+    }
+
     private var newSince = 0L
     private var newHealAt = 0L
     private var newTries = 0
@@ -239,6 +249,16 @@ object GlucoLumaWatchdog {
         newTries++
         val st = runCatching { SensorBluetooth.state() }.getOrDefault("state?")
         tk.glucodata.glucoluma.ConnLog.add("wd", "new sensor no value ${(now - newSince) / 60_000L}min try=$newTries $st")
+        val broken = runCatching { Natives.activeSensors()?.filterNotNull()?.filter { Natives.getdataptr(it) == 0L } }.getOrNull().orEmpty()
+        if (broken.isNotEmpty()) {
+            tk.glucodata.glucoluma.ConnLog.add("wd", "sensor without data: " + broken.joinToString())
+            if (now - permNotedAt >= 30 * 60_000L) {
+                permNotedAt = now
+                tk.glucodata.glucoluma.Reporter.event("sensor_nodata", broken.joinToString())
+                val ru = Locale.getDefault().language in setOf("ru", "uk", "be", "kk")
+                notify(if (ru) "Датчик ${broken.first()} не записался на этом телефоне. Отсканируйте код датчика ещё раз." else "Sensor ${broken.first()} was not set up on this phone. Scan the sensor code again.")
+            }
+        }
         if (st.contains("perm-missing")) {
             if (now - permNotedAt >= 30 * 60_000L) {
                 permNotedAt = now

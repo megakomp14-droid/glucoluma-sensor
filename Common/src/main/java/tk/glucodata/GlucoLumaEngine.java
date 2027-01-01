@@ -47,6 +47,7 @@ public final class GlucoLumaEngine {
                 if (type == 0x10) return new String[]{"subtype", name, String.valueOf(Natives.getSensorptrSiSubtype(p))};
                 if (type == 0x15) return new String[]{"gs3", name, ""};
                 deviceAdded();
+                tk.glucodata.glucoluma.Claim.claimNow(name);
                 return new String[]{"added", name, ""};
             }
             if (idx[0] >= 0) return new String[]{"meter", "", String.valueOf(idx[0])};
@@ -78,6 +79,7 @@ public final class GlucoLumaEngine {
             Natives.setSensorptrSiSubtype(p, subtype);
             if (subtype == 3) return "transmitter";
             deviceAdded();
+            tk.glucodata.glucoluma.Claim.claimNow(name);
             return "added";
         } catch (Throwable e) {
             Log.stack("GlucoLumaEngine", e);
@@ -91,7 +93,7 @@ public final class GlucoLumaEngine {
             long p = Natives.str2sensorptr(name);
             if (p == 0L) return "unknown";
             Natives.setSensorptrResetSibionics2(p, reset);
-            if (Natives.siSensorptrTransmitterScan(p, code)) { deviceAdded(); return "added"; }
+            if (Natives.siSensorptrTransmitterScan(p, code)) { deviceAdded(); tk.glucodata.glucoluma.Claim.claimNow(name); return "added"; }
             Natives.finishfromSensorptr(p);
             SensorBluetooth.sensorEnded(name);
         } catch (Throwable e) {
