@@ -62,7 +62,7 @@ object ConnLog {
 
     /** The newest part of the diary, at most [maxChars] characters (for the 8000-character report field). */
     @JvmStatic
-    fun tail(maxChars: Int = 7800): String = runCatching {
+    fun tail(maxChars: Int = 1900): String = runCatching {
         synchronized(lock) {
             val all = file().readLines()
             val out = ArrayList<String>()
