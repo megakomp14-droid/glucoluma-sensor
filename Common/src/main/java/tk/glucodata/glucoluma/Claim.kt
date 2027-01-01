@@ -60,11 +60,11 @@ object Claim {
     /** A sensor was just scanned or added on this phone: it is ours now. Off the main thread. */
     @JvmStatic fun claimNow(serial: String?) {
         if (serial.isNullOrEmpty()) return
-        Applic.scheduler.execute { runCatching { post(serial) }.onFailure { Log.stack(TAG, it) } }
+        Thread { runCatching { post(serial) }.onFailure { Log.stack(TAG, it) } }.start()
     }
 
     @JvmStatic fun claimAllNow() {
-        Applic.scheduler.execute { runCatching { active().forEach { post(it) } }.onFailure { Log.stack(TAG, it) } }
+        Thread { runCatching { active().forEach { post(it) } }.onFailure { Log.stack(TAG, it) } }.start()
     }
 
     private fun post(serial: String) {
