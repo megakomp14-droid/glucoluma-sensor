@@ -66,6 +66,21 @@ object SiLibs {
             }
             return "libs missing"
         }
+        // Libraries present but a SIBIONICS sensor still has no data: the engine tried to load them
+        // before they were copied (it loads them once per process). Restart the module once for
+        // this set of libraries; after that the sensor is set up again below.
+        if (broken.isNotEmpty()) {
+            val stamp = dir(c).listFiles()?.maxOfOrNull { it.lastModified() } ?: 0L
+            val err = runCatching { tk.glucodata.Natives.siLibError() }.getOrNull().orEmpty().trim()
+            if (sp(c).getLong("restartedFor", 0L) != stamp) {
+                sp(c).edit().putLong("restartedFor", stamp).apply()
+                ConnLog.add("silibs", "present but sensor has no data, restarting once" + (if (err.isNotEmpty()) " err=" + err.take(200) else ""))
+                Reporter.event("silibs_restart", err.take(300))
+                restartSoon(c)
+                return "libs ok, restart"
+            }
+            if (err.isNotEmpty()) ConnLog.add("silibs", "load error: " + err.take(300))
+        }
         if (broken.isEmpty() || readdDone) return "libs ok"
         readdDone = true
         val p = sp(c)
