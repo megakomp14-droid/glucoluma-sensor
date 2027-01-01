@@ -113,6 +113,9 @@ object Gs1Params {
                 ours < 2.2 || ours > 27.8 -> libMgdlTenths.also { fallback("range ours=%.2f".format(Locale.US, ours)) }
                 abs(ours - lib) > maxOf(1.5, lib * 0.25) -> libMgdlTenths.also { fallback("far ours=%.2f lib=%.2f".format(Locale.US, ours, lib)) }
                 jump -> libMgdlTenths.also { fallback("jump ours=%.2f last=%.2f".format(Locale.US, ours, lastOurs)) }
+                // Low sugar is where a wrong value is dangerous: never show a higher value than the
+                // library near a low, so a real low is never hidden (the lower of the two is shown).
+                (lib < 4.5 || ours < 4.5) && lib < ours -> libMgdlTenths.also { lastOurs = ours; lastOursAt = now; fallback("low guard ours=%.2f lib=%.2f".format(Locale.US, ours, lib)) }
                 else -> {
                     lastOurs = ours; lastOursAt = now
                     Math.round(ours * MGDL * 10).toInt()
