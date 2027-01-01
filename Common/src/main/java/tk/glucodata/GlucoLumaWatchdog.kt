@@ -156,7 +156,8 @@ object GlucoLumaWatchdog {
             return
         } else if (btNoted) { btNoted = false; cancel() }
 
-        val last = tk.glucodata.glucoluma.SensorData.latest()?.time ?: run { runCatching { tk.glucodata.glucoluma.ConnLog.sendNoData("sensor has no value yet") }; return }
+        val last = tk.glucodata.glucoluma.SensorData.latest()?.time ?: run { newSensorHeal(); return }
+        newSince = 0L
         val age = System.currentTimeMillis() - last
         if (age < 2 * 60_000L) {
             if (level > 0) {
@@ -218,22 +219,58 @@ object GlucoLumaWatchdog {
         }
     }
 
+    private var newSince = 0L
+    private var newHealAt = 0L
+    private var newTries = 0
+    private var permNotedAt = 0L
+
+    /**
+     * A sensor that never gave a value (just scanned, or warming up): before, the watchdog did
+     * nothing here, so a new sensor that was not found stayed silent for ever. Now: every 2
+     * minutes write the Bluetooth state to the diary and rebuild the Bluetooth side, without end,
+     * until the first value comes. If the Nearby devices permission is missing, tell the person
+     * once (every 30 min) — that is the one thing the phone cannot fix by itself.
+     */
+    private fun newSensorHeal() {
+        val now = System.currentTimeMillis()
+        if (newSince == 0L) { newSince = now; newTries = 0 }
+        if (now - newHealAt < 2 * 60_000L) return
+        newHealAt = now
+        newTries++
+        val st = runCatching { SensorBluetooth.state() }.getOrDefault("state?")
+        tk.glucodata.glucoluma.ConnLog.add("wd", "new sensor no value ${(now - newSince) / 60_000L}min try=$newTries $st")
+        if (st.contains("perm-missing")) {
+            if (now - permNotedAt >= 30 * 60_000L) {
+                permNotedAt = now
+                tk.glucodata.glucoluma.Reporter.event("perm_missing", st)
+                notify(text("perm"), settings = true)
+            }
+        } else {
+            runCatching { if (Natives.getusebluetooth()) SensorBluetooth.start(true) }
+            tk.glucodata.glucoluma.ConnLog.add("wd", "new sensor rebuild try=$newTries")
+        }
+        runCatching { tk.glucodata.glucoluma.ConnLog.sendNoData("sensor has no value yet") }
+    }
+
     private fun text(k: String): String {
         val ru = Locale.getDefault().language in setOf("ru", "uk", "be", "kk")
         return when (k) {
+            "perm" -> if (ru) "Датчик не может подключиться: нет разрешения «Устройства поблизости». Откройте GlucoLuma Sensor → Разрешения и включите его." else "The sensor cannot connect: the Nearby devices permission is off. Open GlucoLuma Sensor → Permissions and turn it on."
             "bt" -> if (ru) "Bluetooth выключен — показания сахара не приходят. Включите Bluetooth." else "Bluetooth is off — glucose readings are not coming. Turn Bluetooth on."
             else -> if (ru) "Нет показаний сахара {n} мин. Держите телефон ближе к датчику и проверьте, что Bluetooth включён." else "No glucose readings for {n} min. Keep the phone near the sensor and check Bluetooth is on."
         }
     }
 
-    private fun notify(msg: String, enableBt: Boolean = false) {
+    private fun notify(msg: String, enableBt: Boolean = false, settings: Boolean = false) {
         if (!noticeOn()) return
         val c = Applic.app
         val nm = c.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CHANNEL, "GlucoLuma", NotificationManager.IMPORTANCE_HIGH))
         val open = c.packageManager.getLaunchIntentForPackage("com.luma.nightscout")
             ?: Intent(c, MainActivity::class.java)
-        val target = if (enableBt) Intent(android.bluetooth.BluetoothAdapter.ACTION_REQUEST_ENABLE) else open
+        val target = if (enableBt) Intent(android.bluetooth.BluetoothAdapter.ACTION_REQUEST_ENABLE)
+            else if (settings) Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", c.packageName, null))
+            else open
         val pi = PendingIntent.getActivity(c, NOTE_ID, target.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val ru = Locale.getDefault().language in setOf("ru", "uk", "be", "kk")

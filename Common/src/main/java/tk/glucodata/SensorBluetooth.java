@@ -511,11 +511,13 @@ private     boolean scanStarter(long delayMillis) {
       {if(doLog) {Log.i(LOG_ID,"scanStarter("+delayMillis+")");};};
       var main=MainActivity.thisone;
         if(!((main==null&&Applic.mayscan())||(main!=null&&main.finepermission())) ) {
+          tk.glucodata.glucoluma.ConnLog.add("scan", "not started: permission "+Applic.permState()+" ui="+(main!=null));
           Applic.Toaster((Build.VERSION.SDK_INT > 30)?R.string.turn_on_nearby_devices_permission: R.string.turn_on_location_permission );
          return true;
          }
 
     if(!bluetoothIsEnabled()) {
+        tk.glucodata.glucoluma.ConnLog.add("scan", "not started: Bluetooth off");
         Applic.Toaster(R.string.bluetooth_is_turned_off);
         return false;
         }
@@ -641,8 +643,12 @@ private void setDevices(String[] names) {
             {if(doLog) {Log.i(LOG_ID,"setDevice "+name);};};
             long dataptr=Natives.getdataptr(name);
             if(dataptr!=0) {
-                gattcallbacks.add(getGattCallback(name,dataptr));
+                var cb=getGattCallback(name,dataptr);
+                gattcallbacks.add(cb);
+                tk.glucodata.glucoluma.ConnLog.add("bt", "sensor "+name+" "+cb.getClass().getSimpleName()+" addr="+(cb.mActiveDeviceAddress!=null));
                 }
+            else
+                tk.glucodata.glucoluma.ConnLog.add("bt", "sensor "+name+" has no data (dataptr=0)");
             increasedwait=startincreasedwait;
             }
         }
@@ -967,6 +973,22 @@ static private boolean resetDevicePtr(String str,long[] ptrptr) {
     }
 
 
+/** One line for the connection diary: what the Bluetooth side looks like right now. */
+static public String state() {
+    var b=blueone;
+    var ad=mBluetoothAdapter;
+    StringBuilder sb=new StringBuilder();
+    sb.append("blue=").append(b!=null).append(" adapter=").append(ad!=null);
+    try { if(ad!=null) sb.append(" on=").append(ad.isEnabled()); } catch(Throwable th) {}
+    sb.append(" ").append(Applic.permState());
+    if(b!=null) {
+        sb.append(" scanning=").append(b.mScanning).append(" sensors=").append(b.gattcallbacks.size());
+        for(var cb:b.gattcallbacks)
+            sb.append(" [").append(cb.SerialNumber).append(" ").append(cb.getClass().getSimpleName()).append(" addr=").append(cb.mActiveDeviceAddress!=null).append("]");
+        }
+    return sb.toString();
+    }
+
 static public   void goscan() { 
     if(blueone!=null) {
         blueone.connectToAllActiveDevices(0);
@@ -1216,6 +1238,7 @@ private void removeBondStateReceiver() {
 private boolean initializeBluetooth() {
         {if(doLog) {Log.v(LOG_ID,"initializeBluetooth");};};
         if(!Applic.canBluetooth()) {
+                tk.glucodata.glucoluma.ConnLog.add("bt", "init: no nearby-devices permission "+Applic.permState());
                 Applic.Toaster(R.string.turn_on_nearby_devices_permission);
                 Log.e(LOG_ID,"No Blueotooth permission");
                 return false;
@@ -1223,11 +1246,11 @@ private boolean initializeBluetooth() {
 //        mBluetoothManager = (BluetoothManager) Applic.app.getSystemService("bluetooth");
         mBluetoothManager = (BluetoothManager) Applic.app.getSystemService(Context.BLUETOOTH_SERVICE);
         if (mBluetoothManager  == null) {
-            {if(doLog) {Log.i(LOG_ID, "getSystemService(\"BLUETOOTH_SERVICE\")==null");};};
+            tk.glucodata.glucoluma.ConnLog.add("bt", "init: no Bluetooth service");
         } else {
             mBluetoothAdapter = mBluetoothManager.getAdapter();
             if (mBluetoothAdapter == null) {
-                if(doLog) {Log.i(LOG_ID, "bluetoothManager.getAdapter()==null");};
+                tk.glucodata.glucoluma.ConnLog.add("bt", "init: no Bluetooth adapter");
             } else {
                 if(gattcallbacks.size()!=0) {
                     if(doLog) {Log.i(LOG_ID,"initializeBluetooth gattcallbacks");};
@@ -1246,7 +1269,7 @@ private boolean initializeBluetooth() {
                     return connectToAllActiveDevices(0);
                     }
                 else
-                    if(doLog) {Log.i(LOG_ID,"initializeBluetooth no gattcallbacks");};
+                    tk.glucodata.glucoluma.ConnLog.add("bt", "init: no sensor to connect");
                     }
             }
 

@@ -422,6 +422,17 @@ static String[] noPermissions(Context context) {
         }
     return noperms;
     }
+/** Fresh look at the Nearby-devices permissions (no cached answer), for the connection diary. */
+public static String permState() {
+    try {
+        String[] missing=refreshBluetoothPermissions(app);
+        if(missing.length==0) return "perm=ok";
+        StringBuilder sb=new StringBuilder("perm-missing=");
+        for(var m:missing) sb.append(m.substring(m.lastIndexOf('.')+1)).append(',');
+        return sb.toString();
+        }
+    catch(Throwable th) { return "perm=?"; }
+    }
 static boolean mayscan() {
     if(Build.VERSION.SDK_INT>=23) {
         ensureBluetoothPermissions(app);
